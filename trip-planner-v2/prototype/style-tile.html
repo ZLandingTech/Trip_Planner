@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner UI 风格样张 v0.1</title>
+<style>
+  :root {
+    --ink: #1B2421;
+    --muted: #66736D;
+    --paper: #F4F6F3;
+    --surface: #FFFFFF;
+    --line: #D3DAD5;
+    --primary: #176B5B;
+    --day-1: #2E5E8C;
+    --day-2: #B0602A;
+    --success: #2F7D4F;
+    --warning: #A66A1E;
+    --error: #B23A32;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: var(--paper); color: var(--ink); font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 28px; }
+  h1 { font-size: 24px; line-height: 32px; margin: 0 0 6px; font-weight: 600; }
+  h2 { font-size: 18px; line-height: 26px; margin: 0 0 14px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  section { margin-bottom: 30px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .swatch { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+  .swatch .chip { height: 56px; }
+  .swatch .meta { padding: 8px 10px; font-size: 11px; color: var(--muted); }
+  .swatch .meta b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }
+  .type-row { display: flex; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .type-row span:first-child { width: 92px; color: var(--muted); font-size: 11px; }
+  .t-title { font-size: 24px; line-height: 32px; font-weight: 600; }
+  .t-section { font-size: 18px; line-height: 26px; font-weight: 600; }
+  .t-body { font-size: 14px; line-height: 22px; }
+  .t-caption { font-size: 12px; line-height: 18px; color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn { height: 40px; padding: 0 16px; border-radius: 6px; font-size: 14px; border: 1px solid var(--primary); background: var(--primary); color: #fff; display: inline-flex; align-items: center; }
+  .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+  .btn.text { background: transparent; color: var(--primary); border-color: transparent; padding: 0 8px; }
+  .field { margin-top: 16px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .input { height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .card h3 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #EDF0EE; font-size: 13px; }
+  .row:last-child { border-bottom: none; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 3px; padding: 1px 6px; margin-left: 6px; }
+  .tag.warn { color: var(--warning); background: #FBF3E6; }
+  .tag.ok { color: var(--success); background: #EAF5EE; }
+  .day { border-left: 3px solid var(--day-1); padding-left: 12px; margin-top: 16px; }
+  .day.two { border-left-color: var(--day-2); }
+  .day-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .map { position: relative; height: 260px; border: 1px solid var(--line); border-radius: 8px; background: repeating-linear-gradient(45deg, #F7F8F6, #F7F8F6 10px, #FCFDFC 10px, #FCFDFC 20px); overflow: hidden; }
+  .marker { position: absolute; width: 12px; height: 12px; border-radius: 50%; }
+  .marker.candidate { border: 2px solid var(--muted); background: #fff; }
+  .marker.d1 { width: 14px; height: 14px; background: var(--day-1); box-shadow: 0 0 0 2px #fff; }
+  .marker.d2 { width: 14px; height: 14px; background: var(--day-2); box-shadow: 0 0 0 2px #fff; }
+  .marker.selected { width: 18px; height: 18px; background: var(--day-1); box-shadow: 0 0 0 3px var(--primary); }
+  .route { position: absolute; height: 3px; opacity: 0.85; transform-origin: left center; }
+  .route.d1 { background: var(--day-1); }
+  .route.d2 { background: var(--day-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .status { position: absolute; top: 12px; left: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 11px; box-shadow: 0 2px 8px rgba(27,36,33,0.08); }
+  .status b { color: var(--primary); }
+  .budget { font-size: 13px; }
+  .budget .row { font-variant-numeric: tabular-nums; }
+  .budget .total { border-top: 1px solid var(--ink); margin-top: 6px; padding-top: 8px; font-weight: 600; }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .do-not { font-size: 13px; line-height: 1.8; color: var(--muted); }
+  code { font-size: 12px; background: #EDF0EE; padding: 1px 4px; border-radius: 3px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } body { padding: 18px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Trip Planner UI 风格样张</h1>
+    <div class="sub">制图 / 导视方向。地图是主线，行程是旁注；Day 颜色只用于地图和日期分隔。样张只展示 token 和组件，不是完整页面。</div>
+  </header>
+
+  <div class="grid">
+    <section>
+      <h2>颜色</h2>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#176B5B"></div><div class="meta"><b>Primary</b>#176B5B</div></div>
+        <div class="swatch"><div class="chip" style="background:#2E5E8C"></div><div class="meta"><b>Day 1</b>#2E5E8C</div></div>
+        <div class="swatch"><div class="chip" style="background:#B0602A"></div><div class="meta"><b>Day 2</b>#B0602A</div></div>
+        <div class="swatch"><div class="chip" style="background:#1B2421"></div><div class="meta"><b>Ink</b>#1B2421</div></div>
+        <div class="swatch"><div class="chip" style="background:#66736D"></div><div class="meta"><b>Muted</b>#66736D</div></div>
+        <div class="swatch"><div class="chip" style="background:#F4F6F3"></div><div class="meta"><b>Paper</b>#F4F6F3</div></div>
+        <div class="swatch"><div class="chip" style="background:#2F7D4F"></div><div class="meta"><b>Success</b>#2F7D4F</div></div>
+        <div class="swatch"><div class="chip" style="background:#B23A32"></div><div class="meta"><b>Error</b>#B23A32</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>字体</h2>
+      <div class="type-row"><span>页面标题</span><span class="t-title">北京 · 2 天行程</span></div>
+      <div class="type-row"><span>区块标题</span><span class="t-section">每日安排</span></div>
+      <div class="type-row"><span>正文</span><span class="t-body">点击地图上的标记，查看景点信息和加入/移除操作。</span></div>
+      <div class="type-row"><span>辅助文字</span><span class="t-caption">已找到 12 个景点 · 已用时 00:18</span></div>
+      <div class="type-row"><span>数字</span><span class="num">¥ 542.00</span></div>
+      <div class="note">中文界面使用系统人文无衬线；数字开启 tabular-nums，预算右对齐。MVP 不引入外部 Web Font。</div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>按钮与表单</h2>
+      <div class="buttons">
+        <span class="btn">生成行程</span>
+        <span class="btn secondary">添加景点</span>
+        <span class="btn text">返回修改</span>
+      </div>
+      <div class="field">
+        <label>目标城市</label>
+        <div class="input">例如：北京</div>
+      </div>
+      <div class="field">
+        <label>出游天数</label>
+        <div class="input">2 天</div>
+      </div>
+      <p class="note">主操作只有一个；标签在输入框上方；按钮不使用阴影。</p>
+    </section>
+
+    <section>
+      <h2>景点卡片与行程</h2>
+      <div class="card">
+        <h3>故宫博物院 <span class="tag warn">建议预约</span></h3>
+        <div class="row"><span>参考门票</span><span>¥60</span></div>
+        <div class="row"><span>建议游玩</span><span>180 分钟</span></div>
+        <div class="row"><span>重点景观</span><span>中轴线</span></div>
+      </div>
+      <div class="day">
+        <div class="day-head"><span>Day 1 · 2026-12-01</span><span>¥480</span></div>
+        <div class="row"><span>故宫博物院</span><span>¥60 · 180 分钟</span></div>
+        <div class="row"><span>景山公园</span><span>¥2 · 60 分钟</span></div>
+      </div>
+      <div class="day two">
+        <div class="day-head"><span>Day 2 · 2026-12-02</span><span>¥300</span></div>
+        <div class="row"><span>颐和园</span><span>¥30 · 240 分钟</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2>地图标记与状态</h2>
+    <div class="map">
+      <div class="status"><b>搜索景点</b> · 已找到 12 个景点 · 00:18</div>
+      <div class="marker candidate" style="left:20%;top:30%"></div>
+      <div class="marker candidate" style="left:38%;top:58%"></div>
+      <div class="marker candidate" style="left:62%;top:28%"></div>
+      <div class="marker candidate" style="left:78%;top:56%"></div>
+      <div class="marker d1" style="left:20%;top:30%"></div>
+      <div class="marker d1" style="left:38%;top:58%"></div>
+      <div class="marker d1 selected" style="left:62%;top:28%"></div>
+      <div class="marker d2" style="left:78%;top:56%"></div>
+      <div class="route d1" style="left:20%;top:30%;width:22%"></div>
+      <div class="route d1" style="left:38%;top:58%;width:27%"></div>
+      <div class="route d2" style="left:62%;top:28%;width:18%"></div>
+    </div>
+    <div class="legend">
+      <span><i class="marker candidate" style="position:static;display:inline-block"></i>候选景点（空心，规划后保留）</span>
+      <span><i class="marker d1" style="position:static;display:inline-block"></i>Day 1 规划景点</span>
+      <span><i class="marker d2" style="position:static;display:inline-block"></i>Day 2 规划景点</span>
+      <span>状态条悬浮在地图左上角，规划完成后淡出，不推挤布局</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>预算</h2>
+      <div class="budget">
+        <div class="row"><span>门票</span><span>¥92</span></div>
+        <div class="row"><span>餐饮</span><span>¥330</span></div>
+        <div class="row"><span>市内交通</span><span>¥120</span></div>
+        <div class="row total"><span>总预算</span><span>¥542</span></div>
+      </div>
+      <p class="note">数字右对齐、tabular-nums；总计行上方用一条实线，不使用彩色块。</p>
+    </section>
+
+    <section>
+      <h2>不要做的事</h2>
+      <div class="do-not">
+        不用渐变、玻璃拟态和重阴影。<br>
+        不把所有内容放进相同的圆角卡片。<br>
+        不用超过两套强调色。<br>
+        不用全大写标签、装饰性编号、emoji。<br>
+        MVP 不做暗色模式和移动端布局。
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

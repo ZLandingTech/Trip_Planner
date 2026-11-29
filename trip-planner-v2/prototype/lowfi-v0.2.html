@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner 低保真原型 v0.2</title>
+<style>
+  :root {
+    --ink: #222;
+    --muted: #777;
+    --line: #c9c9c9;
+    --soft: #f4f4f4;
+    --day1: #2f5d8a;
+    --day2: #b5651d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #ececec; color: var(--ink); font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; overflow-x: auto; }
+  .canvas { width: 960px; margin: 0 auto; }
+  .intro { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.7; }
+  .intro h1 { font-size: 16px; margin: 0 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.hollow { border: 2px solid #888; background: #fff; }
+  .dot.day1 { background: var(--day1); }
+  .dot.day2 { background: var(--day2); }
+  .frame { width: 960px; min-height: 640px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 20px; position: relative; }
+  .frame-title { position: absolute; top: -12px; left: 16px; background: #ececec; padding: 0 8px; font-size: 12px; color: var(--muted); }
+  .frame-inner { padding: 24px 20px 20px; }
+  .screen-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 16px; }
+  .screen-head h2 { font-size: 15px; margin: 0; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .input-wrap { width: 420px; margin: 120px auto 0; }
+  .label { font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+  .field { height: 38px; border: 1px solid var(--line); border-radius: 5px; display: flex; align-items: center; padding: 0 12px; color: #999; font-size: 13px; background: #fafafa; }
+  .btn { display: inline-block; background: var(--ink); color: #fff; padding: 9px 18px; border-radius: 5px; font-size: 13px; border: 1px solid var(--ink); }
+  .btn.secondary { background: #fff; color: var(--ink); }
+  .btn.row { margin-top: 18px; }
+  .workspace { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; min-height: 500px; }
+  .map { border: 1px solid var(--line); border-radius: 6px; background: repeating-linear-gradient(45deg, #f2f2f2, #f2f2f2 10px, #fafafa 10px, #fafafa 20px); position: relative; min-height: 500px; overflow: hidden; }
+  .map-label { position: absolute; top: 8px; left: 8px; background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 10px; color: var(--muted); padding: 2px 6px; }
+  .marker { position: absolute; width: 12px; height: 12px; border-radius: 50%; }
+  .marker.hollow { border: 2px solid #888; background: #fff; }
+  .marker.day1 { background: var(--day1); }
+  .marker.day2 { background: var(--day2); }
+  .route { position: absolute; height: 3px; transform-origin: left center; opacity: 0.85; }
+  .route.day1 { background: var(--day1); }
+  .route.day2 { background: var(--day2); }
+  .callout { position: absolute; left: 52%; top: 46%; width: 210px; background: #fff; border: 1px solid var(--ink); border-radius: 6px; padding: 10px; font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  .callout b { font-size: 12px; }
+  .callout .mini { color: var(--muted); margin-top: 4px; }
+  .panel { display: flex; flex-direction: column; gap: 10px; }
+  .status-bar { border: 1px solid var(--ink); border-radius: 5px; padding: 8px 10px; font-size: 11px; background: #fafafa; }
+  .status-steps { display: flex; gap: 6px; margin-top: 6px; }
+  .status-step { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 3px; padding: 4px 2px; color: var(--muted); }
+  .status-step.active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+  .card h3 { font-size: 12px; margin: 0 0 6px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 4px 0; border-bottom: 1px solid #eee; }
+  .row:last-child { border-bottom: none; }
+  .tag { display: inline-block; border: 1px solid #999; border-radius: 3px; font-size: 10px; padding: 1px 5px; color: #555; margin-left: 4px; }
+  .day-title { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .budget { border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+  .states { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 4px; }
+  .state { border: 1px solid var(--line); border-radius: 6px; padding: 12px; background: #fff; min-height: 150px; }
+  .state h3 { font-size: 12px; margin: 0 0 8px; }
+  .state.error { border-color: #a33; }
+  .skeleton { height: 10px; background: #e6e6e6; border-radius: 3px; margin-bottom: 8px; }
+  .skeleton.short { width: 60%; }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .annotate { border-left: 3px solid var(--ink); padding-left: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="intro">
+    <h1>低保真原型 v0.2</h1>
+    <div>按 2026-11-29 评审意见修订。统一桌面画布 960×640；移动端不在 MVP，未覆盖。只确认流程、布局和信息结构，不代表最终视觉。</div>
+    <div class="legend">
+      <span><i class="dot hollow"></i>候选景点（搜索结果，规划后保留）</span>
+      <span><i class="dot day1"></i>Day 1 规划景点与连线</span>
+      <span><i class="dot day2"></i>Day 2 规划景点与连线</span>
+      <span>状态条为临时提示，规划完成后消失</span>
+    </div>
+  </div>
+
+  <section class="frame">
+    <div class="frame-title">1. 输入页 · 960×640</div>
+    <div class="frame-inner">
+      <div class="screen-head"><h2>AI 旅行规划助手</h2><span class="muted">匿名 user_id · 无需登录</span></div>
+      <div class="input-wrap">
+        <div class="label">目标城市</div>
+        <div class="field">例如：北京</div>
+        <div class="label">出游天数</div>
+        <div class="field">2 天</div>
+        <div class="btn row">生成行程</div>
+        <p class="note">第一版只支持目标城市 + 天数。出发城市、偏好标签后续版本再加。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">2. 生成中 · 960×640</div>
+    <div class="frame-inner">
+      <div class="screen-head"><h2>北京 · 2 天</h2><span class="muted">生成中</span></div>
+      <div class="workspace">
+        <div class="map" id="map-generating">
+          <div class="map-label">地图占位：候选景点陆续出现</div>
+          <div class="marker hollow" style="left:22%;top:28%"></div>
+          <div class="marker hollow" style="left:38%;top:52%"></div>
+          <div class="marker hollow" style="left:55%;top:32%"></div>
+          <div class="marker hollow" style="left:68%;top:58%"></div>
+          <div class="marker hollow" style="left:80%;top:36%"></div>
+          <div class="marker hollow" style="left:30%;top:70%"></div>
+          <div class="marker day1" style="left:22%;top:28%"></div>
+          <div class="marker day1" style="left:38%;top:52%"></div>
+          <div class="route day1" style="left:22%;top:28%;width:22%"></div>
+        </div>
+        <div class="panel">
+          <div class="status-bar">
+            <div>已找到 12 个景点 · 已用时 00:18</div>
+            <div class="status-steps">
+              <div class="status-step active">1 搜索景点</div>
+              <div class="status-step">2 规划行程</div>
+              <div class="status-step">3 完成</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>故宫博物院 <span class="tag">建议预约</span></h3>
+            <div class="row"><span>门票 ¥60</span><span>建议游玩 180 分钟</span></div>
+            <div class="row"><span class="muted">重点：中轴线</span><span class="muted">候选景点</span></div>
+          </div>
+          <div class="card">
+            <h3>景山公园 <span class="tag">无需预约</span></h3>
+            <div class="row"><span>门票 ¥2</span><span>建议游玩 60 分钟</span></div>
+            <div class="row"><span class="muted">重点：俯瞰故宫</span><span class="muted">候选景点</span></div>
+          </div>
+          <div class="card">
+            <h3>中国国家博物馆 <span class="tag">建议预约</span></h3>
+            <div class="row"><span>门票 ¥0</span><span>建议游玩 150 分钟</span></div>
+            <div class="row"><span class="muted">重点：古代中国</span><span class="muted">候选景点</span></div>
+          </div>
+          <p class="note annotate">卡片随搜索结果出现；地图位置与结果页保持一致。规划完成后状态条消失，不推挤地图和内容。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">3. 结果页 · 960×640</div>
+    <div class="frame-inner">
+      <div class="screen-head"><h2>北京 · 2 天</h2><span class="muted">总预算 ¥780</span></div>
+      <div class="workspace">
+        <div class="map" id="map-result">
+          <div class="map-label">地图占位：候选 + 规划景点，按天着色</div>
+          <div class="marker hollow" style="left:22%;top:28%"></div>
+          <div class="marker hollow" style="left:38%;top:52%"></div>
+          <div class="marker hollow" style="left:55%;top:32%"></div>
+          <div class="marker hollow" style="left:68%;top:58%"></div>
+          <div class="marker hollow" style="left:80%;top:36%"></div>
+          <div class="marker hollow" style="left:30%;top:70%"></div>
+          <div class="marker day1" style="left:22%;top:28%"></div>
+          <div class="marker day1" style="left:38%;top:52%"></div>
+          <div class="marker day1" style="left:55%;top:32%"></div>
+          <div class="marker day2" style="left:68%;top:58%"></div>
+          <div class="marker day2" style="left:80%;top:36%"></div>
+          <div class="route day1" style="left:22%;top:28%;width:22%"></div>
+          <div class="route day1" style="left:38%;top:52%;width:22%"></div>
+          <div class="route day2" style="left:68%;top:58%;width:14%"></div>
+          <div class="callout">
+            <b>故宫博物院</b> <span class="tag">建议预约</span>
+            <div class="mini">门票 ¥60 · 建议 180 分钟</div>
+            <div class="mini">重点：中轴线</div>
+            <div class="mini" style="margin-top:6px">点击标记：加入行程 / 从行程移除</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="muted">候选景点保留在地图上，用于增删</span>
+            <span class="btn secondary">添加景点</span>
+          </div>
+          <div class="card">
+            <div class="day-title"><span>Day 1 · 2026-12-01</span><span>¥480</span></div>
+            <div class="row"><span>故宫博物院 <span class="tag">建议预约</span></span><span>¥60 · 180 分钟</span></div>
+            <div class="row"><span>景山公园</span><span>¥2 · 60 分钟</span></div>
+            <div class="row"><span>中国国家博物馆</span><span>¥0 · 150 分钟</span></div>
+            <div class="row"><span class="muted">午餐：王府井附近</span><span class="muted">¥80</span></div>
+            <div class="row"><span class="muted">晚餐：前门大街</span><span class="muted">¥100</span></div>
+          </div>
+          <div class="card">
+            <div class="day-title"><span>Day 2 · 2026-12-02</span><span>¥300</span></div>
+            <div class="row"><span>颐和园</span><span>¥30 · 240 分钟</span></div>
+            <div class="row"><span>南锣鼓巷</span><span>¥0 · 120 分钟</span></div>
+            <div class="row"><span class="muted">午餐：五道口</span><span class="muted">¥60</span></div>
+            <div class="row"><span class="muted">晚餐：簋街</span><span class="muted">¥90</span></div>
+          </div>
+          <div class="budget">
+            <div class="row"><b>预算汇总</b><span></span></div>
+            <div class="row"><span>门票</span><span>¥92</span></div>
+            <div class="row"><span>餐饮</span><span>¥330</span></div>
+            <div class="row"><span>市内交通</span><span>¥120</span></div>
+            <div class="row"><b>总预算</b><b>¥542</b></div>
+          </div>
+          <p class="note annotate">添加：点“添加景点”后在地图上选择候选标记；删除：点已规划标记后选择移除。只在前端重算，不重新调用 LLM。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame" style="min-height: 300px;">
+    <div class="frame-title">4. 关键状态 · 不含移动端</div>
+    <div class="frame-inner">
+      <div class="states">
+        <div class="state">
+          <h3>加载中</h3>
+          <div class="skeleton"></div>
+          <div class="skeleton short"></div>
+          <div class="skeleton"></div>
+          <p class="note">骨架屏 + 状态文字，避免空白页。</p>
+        </div>
+        <div class="state error">
+          <h3>景点已搜到，但规划失败</h3>
+          <p class="note">已找到 12 个景点，但行程生成失败。地图上保留候选标记。</p>
+          <span class="btn secondary">重新生成</span>
+          <p class="note" style="margin-top:8px">只有这个状态提供“重新生成”。</p>
+        </div>
+        <div class="state">
+          <h3>没有搜到景点</h3>
+          <p class="note">提示更换城市或稍后重试；不展示假数据。</p>
+          <span class="btn secondary">返回修改</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro" style="margin-top:4px">
+    <div><b>评审问题</b></div>
+    <div>1. 生成页和结果页的地图位置、左右布局是否一致？</div>
+    <div>2. 候选空心标记 + 规划实心标记 + 按天着色，是否足够清楚？</div>
+    <div>3. “添加景点”走地图选择，是否符合你的预期？</div>
+    <div>4. “景点已搜到但规划失败”这个状态是否还需要其他信息？</div>
+    <div>5. 门票字段已经补进卡片和预算，是否还有遗漏字段？</div>
+  </div>
+</div>
+</body>
+</html>
