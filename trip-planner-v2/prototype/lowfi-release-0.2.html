@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner 0.2 低保真原型：输入与天气</title>
+<style>
+  :root {
+    --ink: #1b2421;
+    --muted: #66736d;
+    --paper: #f4f6f3;
+    --surface: #ffffff;
+    --line: #d3dad5;
+    --primary: #176b5b;
+    --day-1: #2e5e8c;
+    --day-2: #b0602a;
+    --day-3: #6b4c9a;
+    --success: #2f7d4f;
+    --warning: #a66a1e;
+    --error: #b23a32;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #ececec; color: var(--ink); font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; overflow-x: auto; }
+  .canvas { width: 960px; margin: 0 auto; }
+  .intro { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.7; }
+  .intro h1 { font-size: 16px; margin: 0 0 8px; }
+  .intro .meta { color: var(--muted); font-size: 12px; }
+  .frame { width: 960px; min-height: 720px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 20px; position: relative; }
+  .frame-title { position: absolute; top: -12px; left: 16px; background: #ececec; padding: 0 8px; font-size: 12px; color: var(--muted); }
+  .frame-inner { padding: 24px 20px 20px; }
+  .screen-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 16px; }
+  .screen-head h2 { font-size: 15px; margin: 0; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .form { width: 760px; margin: 0 auto; }
+  .section { margin-bottom: 18px; }
+  .section-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .row { display: flex; gap: 12px; }
+  .field { flex: 1; }
+  .label { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .input { height: 38px; border: 1px solid var(--line); border-radius: 5px; background: #fafafa; display: flex; align-items: center; padding: 0 12px; color: #999; font-size: 13px; }
+  .textarea { height: 78px; border: 1px solid var(--line); border-radius: 5px; background: #fafafa; padding: 10px 12px; color: #999; font-size: 13px; }
+  .auto { font-size: 12px; color: var(--primary); margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; color: var(--muted); background: #fff; }
+  .chip.active { border-color: var(--primary); color: var(--primary); background: #edf6f3; }
+  .btn { display: inline-block; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 5px; font-size: 13px; border: 1px solid var(--ink); }
+  .btn.secondary { background: #fff; color: var(--ink); }
+  .workspace { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; min-height: 580px; }
+  .map { border: 1px solid var(--line); border-radius: 6px; background: repeating-linear-gradient(45deg, #f2f2f2, #f2f2f2 10px, #fafafa 10px, #fafafa 20px); position: relative; min-height: 580px; overflow: hidden; }
+  .map-label { position: absolute; top: 8px; left: 8px; background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 10px; color: var(--muted); padding: 2px 6px; }
+  .marker { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; }
+  .marker.d1 { background: var(--day-1); }
+  .marker.d2 { background: var(--day-2); }
+  .marker.d3 { background: var(--day-3); }
+  .marker.candidate { width: 12px; height: 12px; border: 2px solid var(--muted); background: #fff; }
+  .route { position: absolute; height: 3px; transform-origin: left center; opacity: 0.85; }
+  .route.d1 { background: var(--day-1); }
+  .route.d2 { background: var(--day-2); }
+  .route.d3 { background: var(--day-3); }
+  .day-label { position: absolute; font-size: 10px; font-weight: 600; background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; color: var(--ink); }
+  .panel { display: flex; flex-direction: column; gap: 12px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #fff; }
+  .box h3 { font-size: 13px; margin: 0 0 6px; }
+  .weather-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #edf0ee; }
+  .weather-row:last-child { border-bottom: none; }
+  .weather-missing { color: var(--warning); }
+  .day-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .attraction { padding: 7px 0; border-bottom: 1px solid #edf0ee; }
+  .attraction:last-child { border-bottom: none; }
+  .attraction-title { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .attraction-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .tag { display: inline-block; font-size: 10px; border-radius: 3px; padding: 1px 5px; margin-left: 4px; }
+  .tag.warn { color: var(--warning); background: #fbf3e6; }
+  .tag.ok { color: var(--success); background: #eaf5ee; }
+  .tag.neutral { color: var(--muted); background: #eef1ef; }
+  .meal { color: var(--muted); font-size: 11px; padding: 2px 0; }
+  .budget-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+  .budget-total { border-top: 1px solid var(--ink); margin-top: 4px; padding-top: 6px; font-weight: 600; }
+  .notes { margin-top: 10px; border-left: 3px solid var(--ink); padding-left: 8px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .small { font-size: 11px; color: var(--muted); }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="intro">
+    <h1>0.2 低保真原型：输入与天气</h1>
+    <div>只确认信息结构、字段和状态，不代表最终视觉。重点：日期自动计算、天气覆盖与缺失、偏好/分类、底部自由文本、Day N 标签。</div>
+    <div class="meta">对应 PRD-0.2.md；酒店/饭店、方案持久化、导出不在本原型。</div>
+  </div>
+
+  <section class="frame">
+    <div class="frame-title">1. 表单页 · 960×720</div>
+    <div class="frame-inner">
+      <div class="screen-head"><h2>AI 旅行规划助手</h2><span class="muted">0.2 · 日期与天气</span></div>
+      <div class="form">
+        <div class="section">
+          <div class="section-title">目的地与日期</div>
+          <div class="row">
+            <div class="field">
+              <div class="label">目标城市</div>
+              <div class="input">上海</div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field">
+              <div class="label">开始日期</div>
+              <div class="input">2026-12-01</div>
+            </div>
+            <div class="field">
+              <div class="label">结束日期</div>
+              <div class="input">2026-12-03</div>
+            </div>
+          </div>
+          <div class="auto">自动计算：3 天 · 2 晚</div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">交通方式</div>
+          <div class="chips">
+            <span class="chip active">公共交通</span>
+            <span class="chip">自驾</span>
+            <span class="chip">步行</span>
+            <span class="chip">混合</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">景点分类（可多选，也可不选）</div>
+          <div class="chips">
+            <span class="chip active">历史文化</span>
+            <span class="chip">自然风光</span>
+            <span class="chip active">美食</span>
+            <span class="chip">购物</span>
+            <span class="chip">艺术</span>
+            <span class="chip">休闲</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">额外要求</div>
+          <div class="textarea">想去看升旗、需要无障碍设施、对海鲜过敏……（对应旧版底部自由文本输入）</div>
+        </div>
+
+        <div class="btn">生成行程</div>
+        <div class="notes">日期范围直接替代原来的“天数”输入；0.2 不做旧字段兼容。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">2. 结果页 · 960×720</div>
+    <div class="frame-inner">
+      <div class="screen-head"><h2>上海 · 3 天 2 晚</h2><span class="muted">2026-12-01 至 2026-12-03 · 总预算 ¥780</span></div>
+      <div class="workspace">
+        <div class="map">
+          <div class="map-label">地图：候选 + 规划景点，路线旁标注 Day N</div>
+          <div class="marker candidate" style="left:18%;top:24%"></div>
+          <div class="marker candidate" style="left:30%;top:62%"></div>
+          <div class="marker candidate" style="left:72%;top:30%"></div>
+          <div class="marker candidate" style="left:82%;top:66%"></div>
+
+          <div class="marker d1" style="left:18%;top:24%"></div>
+          <div class="marker d1" style="left:32%;top:40%"></div>
+          <div class="marker d1" style="left:46%;top:30%"></div>
+          <div class="route d1" style="left:18%;top:24%;width:16%"></div>
+          <div class="route d1" style="left:32%;top:40%;width:16%"></div>
+          <div class="day-label" style="left:26%;top:18%">Day 1</div>
+
+          <div class="marker d2" style="left:56%;top:56%"></div>
+          <div class="marker d2" style="left:68%;top:66%"></div>
+          <div class="marker d2" style="left:80%;top:52%"></div>
+          <div class="route d2" style="left:56%;top:56%;width:14%"></div>
+          <div class="route d2" style="left:68%;top:66%;width:14%"></div>
+          <div class="day-label" style="left:62%;top:50%">Day 2</div>
+
+          <div class="marker d3" style="left:40%;top:76%"></div>
+          <div class="marker d3" style="left:52%;top:82%"></div>
+          <div class="route d3" style="left:40%;top:76%;width:14%"></div>
+          <div class="day-label" style="left:46%;top:70%">Day 3</div>
+
+          <div class="notes" style="position:absolute;left:10px;bottom:10px;width:260px;background:#fff">候选空心、规划实心；Day N 标签贴在每天路线旁。</div>
+        </div>
+
+        <div class="panel">
+          <div class="box">
+            <h3>总体建议</h3>
+            <div class="small">12 月初上海早晚温差较大，建议带薄外套；12-03 超出天气预报范围，出行前请随时关注天气。</div>
+          </div>
+
+          <div class="box">
+            <h3>天气</h3>
+            <div class="weather-row"><span>12-01</span><span>晴 / 多云 · 8~15°C · 西北风 1-3 级</span></div>
+            <div class="weather-row"><span>12-02</span><span>多云 / 阴 · 7~14°C · 北风 1-3 级</span></div>
+            <div class="weather-row weather-missing"><span>12-03</span><span>暂无预报（超出高德预报范围）</span></div>
+            <div class="small" style="margin-top:6px">只展示高德覆盖到的日期，不伪造天气。</div>
+          </div>
+
+          <div class="box">
+            <div class="day-head"><span>Day 1 · 12-01</span><span>¥260</span></div>
+            <div class="small">中轴线城市文化：博物馆 → 人民广场 → 南京路。</div>
+            <div class="small" style="margin:4px 0 6px">交通：公共交通</div>
+            <div class="attraction">
+              <div class="attraction-title"><span>上海博物馆 <span class="tag warn">建议预约</span></span><span>¥0 · 120 分钟</span></div>
+              <div class="attraction-meta">历史文化 · 参考评分 4.7 · 古代艺术馆藏</div>
+            </div>
+            <div class="attraction">
+              <div class="attraction-title"><span>上海人民广场</span><span>¥0 · 60 分钟</span></div>
+              <div class="attraction-meta">城市景观 · 参考评分 4.5 · 市民广场与绿地</div>
+            </div>
+            <div class="attraction">
+              <div class="attraction-title"><span>南京路步行街</span><span>¥0 · 90 分钟</span></div>
+              <div class="attraction-meta">购物 · 参考评分 4.4 · 老字号与商业街</div>
+            </div>
+            <div class="meal">午餐：本帮面馆 · ¥55</div>
+            <div class="meal">晚餐：南京路附近 · ¥90</div>
+          </div>
+
+          <div class="box">
+            <div class="day-head"><span>Day 2 · 12-02</span><span>¥260</span></div>
+            <div class="small">豫园老城厢：豫园 → 城隍庙 → 外滩夜景。</div>
+            <div class="small" style="margin:4px 0 6px">交通：公共交通</div>
+            <div class="attraction">
+              <div class="attraction-title"><span>上海豫园</span><span>¥40 · 120 分钟</span></div>
+              <div class="attraction-meta">历史文化 · 参考评分 4.6 · 江南园林</div>
+            </div>
+            <div class="attraction">
+              <div class="attraction-title"><span>外滩-观景平台</span><span>¥0 · 90 分钟</span></div>
+              <div class="attraction-meta">城市景观 · 参考评分 4.8 · 黄浦江夜景</div>
+            </div>
+            <div class="meal">午餐：城隍庙小吃 · ¥60</div>
+            <div class="meal">晚餐：外滩附近 · ¥90</div>
+          </div>
+
+          <div class="box">
+            <h3>预算汇总</h3>
+            <div class="budget-row"><span>门票</span><span>¥40</span></div>
+            <div class="budget-row"><span>餐饮</span><span>¥590</span></div>
+            <div class="budget-row"><span>市内交通</span><span>¥150</span></div>
+            <div class="budget-row budget-total"><span>总预算</span><span>¥780</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro">
+    <div><b>评审问题</b></div>
+    <div>1. 表单的日期、交通、分类、底部自由文本，顺序和信息量是否合适？</div>
+    <div>2. 天气区“覆盖日期 + 暂无预报”的表达是否清楚？</div>
+    <div>3. 结果页新增的总体建议、每日描述/交通、景点描述/参考评分，是否过密？</div>
+    <div>4. 地图上的 Day N 标签位置是否足够直观？</div>
+  </div>
+</div>
+</body>
+</html>
