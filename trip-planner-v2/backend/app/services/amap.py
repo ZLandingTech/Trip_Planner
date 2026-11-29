@@ -78,6 +78,8 @@ class AmapService:
 
             tag = _text(poi.get("tag"))
             highlight = tag.split(";")[0].strip() if tag else None
+            poi_type = _text(poi.get("type"))
+            category = poi_type.split(";")[0] if poi_type else None
 
             attractions.append(
                 Attraction(
@@ -90,6 +92,7 @@ class AmapService:
                     reservation="unknown",
                     duration_minutes=120,
                     highlight=highlight,
+                    category=category,
                 )
             )
             seen.add(poi_id)

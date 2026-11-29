@@ -6,6 +6,7 @@ from app.jobs.store import JobStore
 from app.services.amap import AmapService
 from app.services.llm import LlmService
 from app.services.planner import retry_job, run_job
+from app.services.weather import AmapWeatherService
 
 _tasks: set[asyncio.Task[None]] = set()
 
@@ -19,9 +20,10 @@ def start_job(
     job_id: str,
     store: JobStore,
     amap: AmapService,
+    weather: AmapWeatherService,
     llm: LlmService,
 ) -> None:
-    _track(asyncio.create_task(run_job(job_id, store, amap, llm)))
+    _track(asyncio.create_task(run_job(job_id, store, amap, weather, llm)))
 
 
 def start_retry(

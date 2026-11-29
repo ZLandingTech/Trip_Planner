@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 from openai import AsyncOpenAI
@@ -13,31 +13,40 @@ from app.models.schemas import (
     Budget,
     DayPlan,
     LlmPlan,
-    Meal,
     TripPlan,
+    TripRequest,
 )
+from app.services.weather import WeatherResult
 
-SYSTEM_PROMPT = """你是行程规划专家。你会收到一个候选景点列表，请据此安排行程。
+SYSTEM_PROMPT = """你是行程规划专家。你会收到候选景点、日期范围、交通方式、偏好分类、额外要求和天气预报。
 
 规则：
 1. 只能使用候选列表里的 poi_id，不要编造新景点。
 2. 每天安排 2 到 3 个景点，按地理位置和游玩节奏排序。
 3. 每天必须包含早餐、午餐、晚餐，并给出市内交通费用。
-4. 门票用参考价：候选景点已有门票就用候选的；没有就给一个整数估计，不确定可以省略。
-5. 只返回 JSON，不要 Markdown，不要解释。
+4. 门票用参考价：候选已有就用候选；没有就给整数估计，不确定可以省略。
+5. 景点补充 description、category、rating；rating 是参考评分，不是官方数据。
+6. 天气只能使用提供的天气数据；缺失日期在 overall_suggestions 里提示关注天气。
+7. 只返回 JSON，不要 Markdown，不要解释。
 
 JSON 结构：
 {
+  "overall_suggestions": "总体建议",
   "days": [
     {
       "day_index": 0,
+      "description": "第 1 天行程概述",
+      "transportation": "公共交通",
       "attractions": [
         {
           "poi_id": "候选景点的 poi_id",
           "duration_minutes": 180,
           "reservation": "recommended | not_required | unknown",
           "highlight": "一句话重点，可为空",
-          "ticket_price": 60
+          "ticket_price": 60,
+          "description": "景点简短描述",
+          "category": "历史文化",
+          "rating": 4.6
         }
       ],
       "meals": [
@@ -100,20 +109,45 @@ class LlmService:
 
     async def plan_trip(
         self,
-        city: str,
-        days: int,
+        request: TripRequest,
         candidates: list[Attraction],
+        weather: WeatherResult,
     ) -> TripPlan:
         client = self._get_client()
+
         candidate_lines = [
-            f"- {item.poi_id} | {item.name} | {item.address} | 参考门票 {item.ticket_price if item.ticket_price is not None else '未知'} | {item.highlight or ''}"
+            (
+                f"- {item.poi_id} | {item.name} | {item.address} | "
+                f"{item.category or '未分类'} | "
+                f"参考门票 {item.ticket_price if item.ticket_price is not None else '未知'} | "
+                f"{item.highlight or ''}"
+            )
             for item in candidates
         ]
+
+        weather_lines = [
+            (
+                f"- {item.date}: 白天 {item.day_weather} {item.day_temp if item.day_temp is not None else '?'}°C，"
+                f"夜间 {item.night_weather} {item.night_temp if item.night_temp is not None else '?'}°C，"
+                f"{item.wind_direction}{item.wind_power}"
+            )
+            for item in weather.items
+        ]
+        weather_section = "\n".join(weather_lines) if weather_lines else "无可用天气预报"
+        if weather.note:
+            weather_section += f"\n提示：{weather.note}"
+
+        preferences = "、".join(request.preferences) if request.preferences else "无"
         user_prompt = (
-            f"城市：{city}\n"
-            f"天数：{days}\n"
+            f"城市：{request.city}\n"
+            f"日期：{request.start_date.isoformat()} 至 {request.end_date.isoformat()}\n"
+            f"天数：{request.days} 天，{request.nights} 晚\n"
+            f"交通方式：{request.transportation}\n"
+            f"偏好分类：{preferences}\n"
+            f"额外要求：{request.free_text_input or '无'}\n\n"
             f"候选景点：\n" + "\n".join(candidate_lines) + "\n\n"
-            f"请安排 {days} 天行程，返回 JSON。"
+            f"天气预报：\n{weather_section}\n\n"
+            f"请安排 {request.days} 天行程，返回 JSON。"
         )
 
         try:
@@ -138,21 +172,21 @@ class LlmService:
         except Exception as exc:
             raise LlmError(f"LLM 结果不符合结构: {exc}") from exc
 
-        return self._build_plan(city, days, candidates, raw_plan)
+        return self._build_plan(request, candidates, raw_plan, weather)
 
     def _build_plan(
         self,
-        city: str,
-        days: int,
+        request: TripRequest,
         candidates: list[Attraction],
         raw_plan: LlmPlan,
+        weather: WeatherResult,
     ) -> TripPlan:
         candidate_map = {item.poi_id: item for item in candidates}
-        if len(raw_plan.days) != days:
-            raise LlmError(f"计划天数不符: 期望 {days}，实际 {len(raw_plan.days)}")
+        if len(raw_plan.days) != request.days:
+            raise LlmError(f"计划天数不符: 期望 {request.days}，实际 {len(raw_plan.days)}")
 
         planned_indexes = {day.day_index for day in raw_plan.days}
-        if planned_indexes != set(range(days)):
+        if planned_indexes != set(range(request.days)):
             raise LlmError("day_index 不是从 0 开始的连续整数")
 
         used_poi_ids: set[str] = set()
@@ -185,6 +219,9 @@ class LlmService:
                         reservation=choice.reservation,
                         duration_minutes=choice.duration_minutes,
                         highlight=choice.highlight if choice.highlight is not None else base.highlight,
+                        description=choice.description or base.description,
+                        category=choice.category or base.category,
+                        rating=choice.rating,
                     )
                 )
 
@@ -208,17 +245,26 @@ class LlmService:
 
             day_plans.append(
                 DayPlan(
-                    date=(date.today() + timedelta(days=raw_day.day_index)).isoformat(),
+                    date=(request.start_date + timedelta(days=raw_day.day_index)).isoformat(),
                     day_index=raw_day.day_index,
+                    description=raw_day.description,
+                    transportation=raw_day.transportation,
                     attractions=attractions,
                     meals=meals,
                     budget=day_budget,
                 )
             )
 
+        overall = raw_plan.overall_suggestions.strip()
+        if weather.note and weather.note not in overall:
+            overall = f"{overall}\n{weather.note}".strip()
+
         return TripPlan(
-            city=city,
-            days=days,
+            city=request.city,
+            start_date=request.start_date.isoformat(),
+            end_date=request.end_date.isoformat(),
+            days=request.days,
+            nights=request.nights,
             day_plans=day_plans,
             total_budget=Budget(
                 tickets=total_tickets,
@@ -226,4 +272,6 @@ class LlmService:
                 transport=total_transport,
                 total=total_tickets + total_meals + total_transport,
             ),
+            weather_info=weather.items,
+            overall_suggestions=overall,
         )

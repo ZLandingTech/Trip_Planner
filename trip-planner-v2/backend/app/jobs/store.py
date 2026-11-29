@@ -11,6 +11,8 @@ from app.models.schemas import (
     JobResponse,
     JobStatus,
     TripPlan,
+    TripRequest,
+    WeatherInfo,
 )
 
 
@@ -20,15 +22,24 @@ class Job:
 
     id: str
     user_id: str
-    city: str
-    days: int
+    request: TripRequest
     status: JobStatus = "queued"
     progress: int = 0
     candidates: list[Attraction] = field(default_factory=list)
+    weather_info: list[WeatherInfo] = field(default_factory=list)
+    weather_note: str = ""
     plan: TripPlan | None = None
     error: ErrorInfo | None = None
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
+
+    @property
+    def days(self) -> int:
+        return self.request.days
+
+    @property
+    def nights(self) -> int:
+        return self.request.nights
 
 
 class JobStore:
@@ -39,10 +50,10 @@ class JobStore:
         self._ttl_seconds = ttl_minutes * 60
         self._lock = asyncio.Lock()
 
-    async def create(self, user_id: str, city: str, days: int) -> Job:
+    async def create(self, user_id: str, request: TripRequest) -> Job:
         async with self._lock:
             self._cleanup_locked()
-            job = Job(id=str(uuid.uuid4()), user_id=user_id, city=city, days=days)
+            job = Job(id=str(uuid.uuid4()), user_id=user_id, request=request)
             self._jobs[job.id] = job
             return job
 

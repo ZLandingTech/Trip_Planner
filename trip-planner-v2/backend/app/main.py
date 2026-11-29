@@ -9,7 +9,7 @@ from .api import trips
 from .config import settings
 from .errors import ApiError
 
-app = FastAPI(title="AI 旅行规划助手", version="0.1.0")
+app = FastAPI(title="AI 旅行规划助手", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,

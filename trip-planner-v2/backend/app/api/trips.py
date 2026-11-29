@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Header
 
-from app.deps import amap, llm, store
+from app.deps import amap, llm, store, weather
 from app.errors import ApiError
 from app.jobs.runner import start_job, start_retry
 from app.models.schemas import CreateTripResponse, JobResponse, TripRequest
@@ -15,8 +15,8 @@ async def create_trip(
     request: TripRequest,
     user_id: str = Header(..., alias="X-User-Id"),
 ) -> CreateTripResponse:
-    job = await store.create(user_id=user_id, city=request.city, days=request.days)
-    start_job(job.id, store, amap, llm)
+    job = await store.create(user_id=user_id, request=request)
+    start_job(job.id, store, amap, weather, llm)
     return CreateTripResponse(job_id=job.id, status=job.status)
 
 
