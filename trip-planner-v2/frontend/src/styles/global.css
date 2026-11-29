@@ -1,0 +1,37 @@
+:root {
+  --ink: #1b2421;
+  --muted: #66736d;
+  --paper: #f4f6f3;
+  --surface: #ffffff;
+  --line: #d3dad5;
+  --primary: #176b5b;
+  --day-1: #2e5e8c;
+  --day-2: #b0602a;
+  --success: #2f7d4f;
+  --warning: #a66a1e;
+  --error: #b23a32;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--primary);
+}
