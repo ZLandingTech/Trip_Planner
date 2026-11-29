@@ -6,6 +6,7 @@ import CandidateList from '../components/CandidateList';
 import Itinerary from '../components/Itinerary';
 import MapView from '../components/MapView';
 import StatusPill from '../components/StatusPill';
+import WeatherPanel from '../components/WeatherPanel';
 import { useRetryTrip, useTripJob } from '../hooks/useTripJob';
 import { getErrorMessage } from '../services/api';
 import { addAttractionToPlan, removeAttractionFromPlan } from '../utils/plan';
@@ -139,7 +140,10 @@ export default function TripPage() {
   }
 
   const showResult = job.status === 'done' && plan;
-  const title = plan ? `${plan.city} · ${plan.days} 天` : '旅行规划';
+  const title = plan ? `${plan.city} · ${plan.days} 天 ${plan.nights} 晚` : '旅行规划';
+  const subtitle = plan
+    ? `${plan.start_date} 至 ${plan.end_date} · 行程编号 ${jobId.slice(0, 8).toUpperCase()}`
+    : `行程编号 ${jobId.slice(0, 8).toUpperCase()}`;
 
   return (
     <Layout className="trip-page">
@@ -149,7 +153,7 @@ export default function TripPage() {
             {title}
           </Typography.Title>
           <span className="muted" title="本次规划的唯一编号，可用于恢复任务">
-            行程编号 {jobId.slice(0, 8).toUpperCase()}
+            {subtitle}
           </span>
         </div>
         {plan && <span className="header-budget">总预算 ¥{plan.total_budget.total}</span>}
@@ -211,6 +215,11 @@ export default function TripPage() {
 
           {showResult && plan && (
             <>
+              <div className="info-box">
+                <h3>总体建议</h3>
+                <p style={{ margin: 0 }}>{plan.overall_suggestions || '暂无额外建议'}</p>
+              </div>
+              <WeatherPanel plan={plan} />
               <div className="add-row">
                 <span className="muted">添加景点：在地图上选择候选标记</span>
                 <Select

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { CreateTripResponse, JobResponse } from '../types';
+import type { CreateTripPayload, CreateTripResponse, JobResponse } from '../types';
 
 const USER_ID_KEY = 'trip_planner_user_id';
 
@@ -18,12 +18,10 @@ const api = axios.create({
   timeout: 10000,
 });
 
-export async function createTrip(city: string, days: number): Promise<CreateTripResponse> {
-  const { data } = await api.post<CreateTripResponse>(
-    '/trips',
-    { city, days },
-    { headers: { 'X-User-Id': getUserId() } },
-  );
+export async function createTrip(payload: CreateTripPayload): Promise<CreateTripResponse> {
+  const { data } = await api.post<CreateTripResponse>('/trips', payload, {
+    headers: { 'X-User-Id': getUserId() },
+  });
   return data;
 }
 

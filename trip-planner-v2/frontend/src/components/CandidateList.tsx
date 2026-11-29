@@ -36,6 +36,7 @@ export default function CandidateList({ candidates, plannedIds }: Props) {
             </span>
           </div>
           <div className="candidate-meta">
+            {item.category && <span>{item.category}</span>}
             <span>参考门票 ¥{item.ticket_price ?? '未知'}</span>
             <span>建议游玩 {item.duration_minutes} 分钟</span>
             {item.highlight && <span>{item.highlight}</span>}

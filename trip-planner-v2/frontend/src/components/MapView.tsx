@@ -67,7 +67,7 @@ export default function MapView({
         const AMap = await AMapLoader.load({
           key,
           version: '2.0',
-          plugins: ['AMap.Marker', 'AMap.Polyline'],
+          plugins: ['AMap.Marker', 'AMap.Polyline', 'AMap.Text'],
         });
         if (cancelled || !containerRef.current) {
           return;
@@ -220,6 +220,24 @@ export default function MapView({
             showDir: true,
           });
           dayOverlays.push(polyline);
+        }
+
+        const middle = day.attractions[Math.floor(day.attractions.length / 2)];
+        if (middle) {
+          const dayText = new AMap.Text({
+            text: `Day ${day.day_index + 1}`,
+            position: [middle.lng, middle.lat],
+            offset: new AMap.Pixel(0, -28),
+            style: {
+              'background-color': '#ffffff',
+              border: '1px solid #D3DAD5',
+              'border-radius': '3px',
+              padding: '1px 5px',
+              'font-size': '11px',
+              color: '#1B2421',
+            },
+          });
+          dayOverlays.push(dayText);
         }
 
         dayOverlaysRef.current[day.day_index] = dayOverlays;

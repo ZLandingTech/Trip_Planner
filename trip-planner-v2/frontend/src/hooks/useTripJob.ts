@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createTrip, getTrip, retryTrip } from '../services/api';
+import type { CreateTripPayload } from '../types';
 
 export function useTripJob(jobId: string | undefined, timedOut: boolean) {
   return useQuery({
@@ -19,7 +20,7 @@ export function useTripJob(jobId: string | undefined, timedOut: boolean) {
 
 export function useCreateTrip() {
   return useMutation({
-    mutationFn: ({ city, days }: { city: string; days: number }) => createTrip(city, days),
+    mutationFn: (payload: CreateTripPayload) => createTrip(payload),
   });
 }
 

@@ -386,6 +386,77 @@ a {
   font-weight: 600;
 }
 
+.info-box {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.info-box h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.info-box p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.weather-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid #edf0ee;
+  font-size: 12px;
+}
+
+.weather-row:last-child {
+  border-bottom: none;
+}
+
+.weather-missing {
+  color: var(--warning);
+}
+
+.day-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 2px;
+}
+
+.day-transport {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.attraction-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #edf0ee;
+  font-size: 13px;
+  align-items: flex-start;
+}
+
+.attraction-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.attraction-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 @media (max-width: 860px) {
   .trip-layout {
     grid-template-columns: 1fr;

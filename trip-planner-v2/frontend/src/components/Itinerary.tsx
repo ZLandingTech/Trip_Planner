@@ -50,15 +50,24 @@ export default function Itinerary({ plan, activeDay, onDayClick }: Props) {
             </span>
             <span>¥{day.budget.total}</span>
           </div>
+          <div className="day-desc">{day.description}</div>
+          <div className="day-transport">交通：{day.transportation}</div>
 
           {day.attractions.map((item) => (
             <div className="attraction-row" key={item.poi_id}>
-              <span className="attraction-name">
-                {item.name}
-                <span className={`tag ${reservationClass[item.reservation]}`}>
-                  {reservationLabel[item.reservation]}
+              <div className="attraction-main">
+                <span className="attraction-name">
+                  {item.name}
+                  <span className={`tag ${reservationClass[item.reservation]}`}>
+                    {reservationLabel[item.reservation]}
+                  </span>
                 </span>
-              </span>
+                <div className="attraction-meta">
+                  {item.category && <span>{item.category}</span>}
+                  {item.rating != null && <span>参考评分 {item.rating}</span>}
+                  {item.description && <span>{item.description}</span>}
+                </div>
+              </div>
               <span className="muted">
                 ¥{item.ticket_price ?? '未知'} · {item.duration_minutes} 分钟
               </span>
