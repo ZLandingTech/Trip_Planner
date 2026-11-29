@@ -19,6 +19,7 @@ export default function TripPage() {
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [selectedDay, setSelectedDay] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [activeDay, setActiveDay] = useState<number | null>(null);
 
   const query = useTripJob(jobId, timedOut);
   const retry = useRetryTrip();
@@ -34,6 +35,7 @@ export default function TripPage() {
     }
     if (query.data?.status !== 'done') {
       setPlan(null);
+      setActiveDay(null);
     }
   }, [query.data?.status, query.data?.plan]);
 
@@ -65,6 +67,10 @@ export default function TripPage() {
     }
     setPlan(removeAttractionFromPlan(plan, attraction.poi_id, dayIndex));
     message.success('已从行程移除');
+  };
+
+  const handleDayClick = (dayIndex: number) => {
+    setActiveDay((current) => (current === dayIndex ? null : dayIndex));
   };
 
   const handleRetry = async () => {
@@ -142,7 +148,9 @@ export default function TripPage() {
           <Typography.Title level={4} style={{ margin: 0 }}>
             {title}
           </Typography.Title>
-          <span className="muted">任务 {jobId.slice(0, 8)}</span>
+          <span className="muted" title="本次规划的唯一编号，可用于恢复任务">
+            行程编号 {jobId.slice(0, 8).toUpperCase()}
+          </span>
         </div>
         {plan && <span className="header-budget">总预算 ¥{plan.total_budget.total}</span>}
       </header>
@@ -153,6 +161,7 @@ export default function TripPage() {
             candidates={candidates}
             plan={plan}
             adding={adding}
+            focusDay={activeDay}
             onAdd={handleAdd}
             onRemove={handleRemove}
           />
@@ -221,7 +230,7 @@ export default function TripPage() {
                   {adding ? '取消添加' : '添加景点'}
                 </Button>
               </div>
-              <Itinerary plan={plan} />
+              <Itinerary plan={plan} activeDay={activeDay} onDayClick={handleDayClick} />
               <BudgetPanel plan={plan} />
             </>
           )}

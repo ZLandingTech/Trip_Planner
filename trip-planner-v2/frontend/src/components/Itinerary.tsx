@@ -3,6 +3,8 @@ import { dayColors } from '../theme';
 
 interface Props {
   plan: TripPlan;
+  activeDay: number | null;
+  onDayClick: (dayIndex: number) => void;
 }
 
 const reservationLabel: Record<Reservation, string> = {
@@ -23,14 +25,24 @@ const mealLabel: Record<string, string> = {
   dinner: '晚餐',
 };
 
-export default function Itinerary({ plan }: Props) {
+export default function Itinerary({ plan, activeDay, onDayClick }: Props) {
   return (
     <div className="itinerary">
       {plan.day_plans.map((day) => (
         <section
-          className="day-block"
+          className={`day-block${activeDay === day.day_index ? ' active' : ''}`}
           key={day.day_index}
           style={{ borderLeftColor: dayColors[day.day_index % dayColors.length] }}
+          role="button"
+          tabIndex={0}
+          title="点击在地图上查看这一天的景点"
+          onClick={() => onDayClick(day.day_index)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onDayClick(day.day_index);
+            }
+          }}
         >
           <div className="day-head">
             <span>

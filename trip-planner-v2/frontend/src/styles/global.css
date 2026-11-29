@@ -109,10 +109,11 @@ a {
 }
 
 .map-marker {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   cursor: pointer;
+  flex: 0 0 auto;
 }
 
 .map-marker.candidate {
@@ -126,10 +127,37 @@ a {
 }
 
 .map-marker.planned {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgba(27, 36, 33, 0.25);
+}
+
+.map-marker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.map-marker-label {
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 16px;
+  box-shadow: 0 1px 3px rgba(27, 36, 33, 0.12);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.candidate-wrap:hover .map-marker-label,
+.candidate-wrap.show-labels .map-marker-label,
+.planned-wrap .map-marker-label {
+  opacity: 1;
 }
 
 .status-pill {
@@ -284,6 +312,16 @@ a {
   border-left: 3px solid var(--line);
   padding: 0 0 12px 12px;
   margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.day-block.active {
+  background: #f2f7f4;
+}
+
+.day-block:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .day-head {
@@ -348,7 +386,7 @@ a {
   font-weight: 600;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 860px) {
   .trip-layout {
     grid-template-columns: 1fr;
   }
