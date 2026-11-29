@@ -1,0 +1,30 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { createTrip, getTrip, retryTrip } from '../services/api';
+
+export function useTripJob(jobId: string | undefined, timedOut: boolean) {
+  return useQuery({
+    queryKey: ['trip', jobId],
+    queryFn: () => getTrip(jobId as string),
+    enabled: Boolean(jobId),
+    retry: 0,
+    refetchInterval: (query) => {
+      if (timedOut) {
+        return false;
+      }
+      const status = query.state.data?.status;
+      return status === 'done' || status === 'failed' ? false : 1000;
+    },
+  });
+}
+
+export function useCreateTrip() {
+  return useMutation({
+    mutationFn: ({ city, days }: { city: string; days: number }) => createTrip(city, days),
+  });
+}
+
+export function useRetryTrip() {
+  return useMutation({
+    mutationFn: (jobId: string) => retryTrip(jobId),
+  });
+}
