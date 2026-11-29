@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addAttractionToPlan,
+  recalculatePlan,
+  removeAttractionFromPlan,
+} from './plan';
+import type { Attraction, DayPlan, TripPlan } from '../types';
+
+const attractionA: Attraction = {
+  poi_id: 'a',
+  name: '故宫博物院',
+  address: '北京',
+  lng: 116.397,
+  lat: 39.918,
+  ticket_price: 60,
+  reservation: 'recommended',
+  duration_minutes: 180,
+  highlight: '中轴线',
+};
+
+const attractionB: Attraction = {
+  poi_id: 'b',
+  name: '天坛公园',
+  address: '北京',
+  lng: 116.41,
+  lat: 39.88,
+  ticket_price: 30,
+  reservation: 'recommended',
+  duration_minutes: 120,
+  highlight: null,
+};
+
+const attractionC: Attraction = {
+  poi_id: 'c',
+  name: '景山公园',
+  address: '北京',
+  lng: 116.396,
+  lat: 39.925,
+  ticket_price: 15,
+  reservation: 'not_required',
+  duration_minutes: 60,
+  highlight: null,
+};
+
+const day1: DayPlan = {
+  date: '2026-12-01',
+  day_index: 0,
+  attractions: [attractionA],
+  meals: [
+    { type: 'breakfast', name: '早餐', cost: 20 },
+    { type: 'lunch', name: '午餐', cost: 50 },
+    { type: 'dinner', name: '晚餐', cost: 30 },
+  ],
+  budget: { tickets: 60, meals: 100, transport: 20, total: 180 },
+};
+
+const day2: DayPlan = {
+  date: '2026-12-02',
+  day_index: 1,
+  attractions: [attractionB],
+  meals: [
+    { type: 'breakfast', name: '早餐', cost: 10 },
+    { type: 'lunch', name: '午餐', cost: 20 },
+    { type: 'dinner', name: '晚餐', cost: 20 },
+  ],
+  budget: { tickets: 30, meals: 50, transport: 10, total: 90 },
+};
+
+const plan: TripPlan = {
+  city: '北京',
+  days: 2,
+  day_plans: [day1, day2],
+  total_budget: { tickets: 90, meals: 150, transport: 30, total: 270 },
+};
+
+describe('plan utils', () => {
+  it('adds an attraction and recalculates budgets', () => {
+    const next = addAttractionToPlan(plan, attractionC, 0);
+
+    expect(next.day_plans[0].attractions).toHaveLength(2);
+    expect(next.day_plans[0].budget.tickets).toBe(75);
+    expect(next.day_plans[0].budget.total).toBe(195);
+    expect(next.total_budget.total).toBe(285);
+  });
+
+  it('does not add a duplicate attraction', () => {
+    const next = addAttractionToPlan(plan, attractionA, 0);
+
+    expect(next).toEqual(plan);
+  });
+
+  it('removes an attraction and recalculates budgets', () => {
+    const next = removeAttractionFromPlan(plan, 'a', 0);
+
+    expect(next.day_plans[0].attractions).toHaveLength(0);
+    expect(next.day_plans[0].budget.tickets).toBe(0);
+    expect(next.day_plans[0].budget.total).toBe(120);
+    expect(next.total_budget.total).toBe(210);
+  });
+
+  it('recalculates a plan consistently', () => {
+    const next = recalculatePlan(plan);
+
+    expect(next.total_budget).toEqual({ tickets: 90, meals: 150, transport: 30, total: 270 });
+  });
+});
