@@ -25,3 +25,8 @@ build/
 
 # 日志
 *.log
+
+# 测试产物
+test-results/
+playwright-report/
+.playwright/

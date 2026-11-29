@@ -53,6 +53,25 @@ npm test
 - `Itinerary`：当前天高亮
 - `Itinerary`：门票、三餐正常渲染
 
+### 前端 E2E
+
+命令：
+
+```bash
+cd trip-planner-v2/frontend
+npx playwright test
+```
+
+结果：`3 passed`（使用系统 Chrome）。
+
+覆盖：
+
+- 表单提交 → mock API 返回候选 → 结果页、总预算、Day 1 联动
+- 规划失败 → 显示错误 → 重新生成 → 恢复
+- 目标城市必填校验
+
+说明：E2E 使用 mock API，屏蔽 AMap 网络，不依赖真实 LLM 和地图服务。
+
 ### 构建
 
 ```bash
@@ -77,7 +96,7 @@ npm run build
 
 ## 3. 未覆盖 / Backlog
 
-- 没有引入 Playwright E2E；手工浏览器验收代替，后续可补
+- Playwright E2E 使用 mock API，未覆盖真实地图和真实 LLM；地图增删仍为手工验收
 - 地图依赖有效的高德 Web 端 Key 和安全密钥
 - 移动端布局不在 MVP
 - 卡片随地图缩放改变大小、密集标签避让在 backlog
