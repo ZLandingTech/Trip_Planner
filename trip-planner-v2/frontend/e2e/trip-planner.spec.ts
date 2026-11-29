@@ -23,6 +23,9 @@ const candidates = [
     reservation: 'recommended',
     duration_minutes: 120,
     highlight: '古代艺术',
+    description: '上海博物馆古代艺术馆藏',
+    category: '历史文化',
+    rating: 4.8,
   },
   {
     poi_id: 'p2',
@@ -34,6 +37,9 @@ const candidates = [
     reservation: 'not_required',
     duration_minutes: 60,
     highlight: null,
+    description: '城市核心公共空间',
+    category: '城市地标',
+    rating: 4.5,
   },
   {
     poi_id: 'p3',
@@ -45,16 +51,24 @@ const candidates = [
     reservation: 'not_required',
     duration_minutes: 120,
     highlight: '商业街',
+    description: '上海经典商业街',
+    category: '购物',
+    rating: 4.4,
   },
 ];
 
 const plan = {
   city: '上海',
+  start_date: '2026-12-01',
+  end_date: '2026-12-02',
   days: 2,
+  nights: 1,
   day_plans: [
     {
       date: '2026-12-01',
       day_index: 0,
+      description: '人民广场周边城市文化',
+      transportation: '公共交通',
       attractions: [candidates[0], candidates[1]],
       meals: [
         { type: 'breakfast', name: '早餐', cost: 20 },
@@ -66,6 +80,8 @@ const plan = {
     {
       date: '2026-12-02',
       day_index: 1,
+      description: '南京路购物与美食',
+      transportation: '公共交通',
       attractions: [candidates[2]],
       meals: [
         { type: 'breakfast', name: '早餐', cost: 20 },
@@ -76,6 +92,18 @@ const plan = {
     },
   ],
   total_budget: { tickets: 0, meals: 310, transport: 40, total: 350 },
+  weather_info: [
+    {
+      date: '2026-12-01',
+      day_weather: '晴',
+      night_weather: '多云',
+      day_temp: 12,
+      night_temp: 3,
+      wind_direction: '北风',
+      wind_power: '1-3级',
+    },
+  ],
+  overall_suggestions: '12 月初早晚温差较大，12-02 缺少天气数据，请随时关注天气。',
 };
 
 interface MockOptions {
@@ -187,19 +215,34 @@ test('生成行程：候选、结果页和每日联动', async ({ page }) => {
 
   await page.goto('/');
   await page.locator('#city').fill('上海');
-  await page.locator('#days').fill('2');
+  const dateInputs = page.locator('.ant-picker-input input');
+  await dateInputs.nth(0).fill('2026-12-01');
+  await dateInputs.nth(0).press('Tab');
+  await dateInputs.nth(1).fill('2026-12-02');
+  await dateInputs.nth(1).press('Tab');
+  await page.locator('label.ant-checkbox-wrapper').filter({ hasText: '历史文化' }).click();
+  await page.locator('textarea').fill('不想走太多路');
   await page.getByRole('button', { name: '生成行程' }).click();
 
   await expect(page).toHaveURL(/\/trips\/job-e2e/);
-  await expect(page.getByText('上海 · 2 天')).toBeVisible();
+  await expect(page.getByText('上海 · 2 天 1 晚')).toBeVisible();
   await expect(page.locator('.day-block').first()).toBeVisible();
   await expect(page.locator('.budget-panel')).toBeVisible();
   await expect(page.getByText('¥350').first()).toBeVisible();
+  await expect(page.getByText('总体建议')).toBeVisible();
+  await expect(page.locator('.weather-box')).toBeVisible();
 
   await page.locator('.day-block').first().click();
   await expect(page.locator('.day-block').first()).toHaveClass(/active/);
 
-  expect(captured.create).toEqual({ city: '上海', days: 2 });
+  expect(captured.create).toEqual({
+    city: '上海',
+    start_date: '2026-12-01',
+    end_date: '2026-12-02',
+    transportation: '公共交通',
+    preferences: ['历史文化'],
+    free_text_input: '不想走太多路',
+  });
 });
 
 test('规划失败显示错误和重新生成，重试后恢复', async ({ page }) => {
@@ -214,7 +257,7 @@ test('规划失败显示错误和重新生成，重试后恢复', async ({ page 
   await page.getByRole('button', { name: '重新生成' }).click();
 
   await expect(page.locator('.day-block').first()).toBeVisible();
-  await expect(page.getByText('上海 · 2 天')).toBeVisible();
+  await expect(page.getByText('上海 · 2 天 1 晚')).toBeVisible();
 });
 
 test('目标城市必填', async ({ page }) => {

@@ -9,6 +9,9 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# 根目录 .gitignore 会忽略 test_*.py，这里为项目测试文件开例外
+!backend/tests/test_*.py
+
 # 构建产物
 dist/
 build/

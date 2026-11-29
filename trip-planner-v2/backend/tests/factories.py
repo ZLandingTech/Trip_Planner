@@ -1,6 +1,16 @@
 """测试数据工厂。"""
 
-from app.models.schemas import Attraction, Budget, DayPlan, Meal, TripPlan
+from datetime import date, timedelta
+
+from app.models.schemas import (
+    Attraction,
+    Budget,
+    DayPlan,
+    Meal,
+    TripPlan,
+    TripRequest,
+    WeatherInfo,
+)
 
 
 def attraction(
@@ -20,6 +30,9 @@ def attraction(
         reservation="recommended",
         duration_minutes=180,
         highlight="中轴线",
+        description="明清皇家宫殿",
+        category="历史文化",
+        rating=4.8,
     )
 
 
@@ -31,6 +44,33 @@ def meals() -> list[Meal]:
     ]
 
 
+def weather(date_str: str = "2026-12-01") -> WeatherInfo:
+    return WeatherInfo(
+        date=date_str,
+        day_weather="晴",
+        night_weather="多云",
+        day_temp=12,
+        night_temp=3,
+        wind_direction="北风",
+        wind_power="1-3级",
+    )
+
+
+def trip_request(
+    city: str = "北京",
+    start: date = date(2026, 12, 1),
+    days: int = 2,
+) -> TripRequest:
+    return TripRequest(
+        city=city,
+        start_date=start,
+        end_date=start + timedelta(days=days - 1),
+        transportation="公共交通",
+        preferences=["历史文化"],
+        free_text_input="",
+    )
+
+
 def day_plan(
     day_index: int = 0,
     attractions: list[Attraction] | None = None,
@@ -40,8 +80,10 @@ def day_plan(
     tickets = sum(item.ticket_price or 0 for item in items)
     meal_cost = 150
     return DayPlan(
-        date="2026-12-01",
+        date=(date(2026, 12, 1) + timedelta(days=day_index)).isoformat(),
         day_index=day_index,
+        description=f"第 {day_index + 1} 天行程",
+        transportation="公共交通",
         attractions=items,
         meals=meals(),
         budget=Budget(
@@ -58,7 +100,10 @@ def trip_plan(days: int = 2) -> TripPlan:
     total = sum(day.budget.total for day in day_plans)
     return TripPlan(
         city="北京",
+        start_date="2026-12-01",
+        end_date="2026-12-02",
         days=days,
+        nights=days - 1,
         day_plans=day_plans,
         total_budget=Budget(
             tickets=sum(day.budget.tickets for day in day_plans),
@@ -66,4 +111,6 @@ def trip_plan(days: int = 2) -> TripPlan:
             transport=sum(day.budget.transport for day in day_plans),
             total=total,
         ),
+        weather_info=[],
+        overall_suggestions="",
     )

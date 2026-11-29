@@ -5,11 +5,16 @@ import type { TripPlan } from '../types';
 
 const plan: TripPlan = {
   city: '北京',
+  start_date: '2026-12-01',
+  end_date: '2026-12-02',
   days: 2,
+  nights: 1,
   day_plans: [
     {
       date: '2026-12-01',
       day_index: 0,
+      description: '中轴线一日',
+      transportation: '公共交通',
       attractions: [
         {
           poi_id: 'a',
@@ -21,6 +26,9 @@ const plan: TripPlan = {
           reservation: 'recommended',
           duration_minutes: 180,
           highlight: '中轴线',
+          description: '明清皇家宫殿',
+          category: '历史文化',
+          rating: 4.8,
         },
       ],
       meals: [
@@ -33,6 +41,8 @@ const plan: TripPlan = {
     {
       date: '2026-12-02',
       day_index: 1,
+      description: '天坛一日',
+      transportation: '公共交通',
       attractions: [
         {
           poi_id: 'b',
@@ -44,6 +54,9 @@ const plan: TripPlan = {
           reservation: 'recommended',
           duration_minutes: 120,
           highlight: null,
+          description: '古代祭天建筑群',
+          category: '历史文化',
+          rating: 4.6,
         },
       ],
       meals: [
@@ -55,6 +68,8 @@ const plan: TripPlan = {
     },
   ],
   total_budget: { tickets: 90, meals: 150, transport: 30, total: 270 },
+  weather_info: [],
+  overall_suggestions: '',
 };
 
 describe('Itinerary', () => {
@@ -78,13 +93,16 @@ describe('Itinerary', () => {
     expect(container.querySelectorAll('.day-block')[1].className).toContain('active');
   });
 
-  it('renders ticket price and meals', () => {
+  it('renders ticket price, category, rating and meals', () => {
     const { container } = render(
       <Itinerary plan={plan} activeDay={null} onDayClick={() => undefined} />,
     );
 
     expect(container.textContent).toContain('故宫博物院');
     expect(container.textContent).toContain('¥60');
-    expect(container.textContent).toContain('早餐');
+    expect(container.textContent).toContain('历史文化');
+    expect(container.textContent).toContain('参考评分 4.8');
+    expect(container.textContent).toContain('中轴线一日');
+    expect(container.textContent).toContain('交通：公共交通');
   });
 });

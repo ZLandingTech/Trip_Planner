@@ -16,6 +16,9 @@ const attractionA: Attraction = {
   reservation: 'recommended',
   duration_minutes: 180,
   highlight: '中轴线',
+  description: '明清皇家宫殿',
+  category: '历史文化',
+  rating: 4.8,
 };
 
 const attractionB: Attraction = {
@@ -28,6 +31,9 @@ const attractionB: Attraction = {
   reservation: 'recommended',
   duration_minutes: 120,
   highlight: null,
+  description: '古代祭天建筑群',
+  category: '历史文化',
+  rating: 4.6,
 };
 
 const attractionC: Attraction = {
@@ -40,11 +46,16 @@ const attractionC: Attraction = {
   reservation: 'not_required',
   duration_minutes: 60,
   highlight: null,
+  description: null,
+  category: '自然风光',
+  rating: 4.5,
 };
 
 const day1: DayPlan = {
   date: '2026-12-01',
   day_index: 0,
+  description: '中轴线一日',
+  transportation: '公共交通',
   attractions: [attractionA],
   meals: [
     { type: 'breakfast', name: '早餐', cost: 20 },
@@ -57,6 +68,8 @@ const day1: DayPlan = {
 const day2: DayPlan = {
   date: '2026-12-02',
   day_index: 1,
+  description: '天坛一日',
+  transportation: '公共交通',
   attractions: [attractionB],
   meals: [
     { type: 'breakfast', name: '早餐', cost: 10 },
@@ -68,9 +81,14 @@ const day2: DayPlan = {
 
 const plan: TripPlan = {
   city: '北京',
+  start_date: '2026-12-01',
+  end_date: '2026-12-02',
   days: 2,
+  nights: 1,
   day_plans: [day1, day2],
   total_budget: { tickets: 90, meals: 150, transport: 30, total: 270 },
+  weather_info: [],
+  overall_suggestions: '',
 };
 
 describe('plan utils', () => {
