@@ -1,16 +1,38 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, App, Button, Layout, Select, Skeleton, Typography } from 'antd';
+import { Alert, App, Button, Select, Skeleton, Typography } from 'antd';
 import BudgetPanel from '../components/BudgetPanel';
 import CandidateList from '../components/CandidateList';
+import HotelCard from '../components/HotelCard';
 import Itinerary from '../components/Itinerary';
-import MapView from '../components/MapView';
 import StatusPill from '../components/StatusPill';
 import WeatherPanel from '../components/WeatherPanel';
 import { useRetryTrip, useTripJob } from '../hooks/useTripJob';
 import { getErrorMessage } from '../services/api';
+import { createPlanIfAbsent } from '../storage/plans';
+import { clearActiveJob } from '../utils/activeJob';
 import { addAttractionToPlan, removeAttractionFromPlan } from '../utils/plan';
-import type { Attraction, TripPlan } from '../types';
+import { defaultPlanTitle } from '../utils/planTitle';
+import type { Attraction, PlanRecord, TripPlan } from '../types';
+
+const MapView = lazy(() => import('../components/MapView'));
+
+function buildPlanRecord(
+  id: string,
+  plan: TripPlan,
+  candidates: Attraction[],
+): PlanRecord {
+  const now = Date.now();
+  return {
+    id,
+    schema_version: 1,
+    title: defaultPlanTitle(plan),
+    created_at: now,
+    updated_at: now,
+    candidates,
+    plan,
+  };
+}
 
 export default function TripPage() {
   const { jobId } = useParams<{ jobId: string }>();
@@ -21,12 +43,53 @@ export default function TripPage() {
   const [selectedDay, setSelectedDay] = useState(0);
   const [adding, setAdding] = useState(false);
   const [activeDay, setActiveDay] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState('');
+  const saveAttemptedRef = useRef<string | null>(null);
 
   const query = useTripJob(jobId, timedOut);
   const retry = useRetryTrip();
 
+  const saveAndOpen = useCallback(
+    async (planToSave: TripPlan, candidatesToSave: Attraction[]) => {
+      if (!jobId) {
+        return;
+      }
+      setSaveError('');
+      try {
+        const record = await createPlanIfAbsent(
+          buildPlanRecord(jobId, planToSave, candidatesToSave),
+        );
+        clearActiveJob();
+        navigate(`/plans/${record.id}`, { replace: true });
+      } catch (error) {
+        saveAttemptedRef.current = null;
+        setSaveError(error instanceof Error ? error.message : '方案保存失败');
+      }
+    },
+    [jobId, navigate],
+  );
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setTimedOut(true), 300000);
+    const data = query.data;
+    if (!jobId || !data || data.status !== 'done' || !data.plan) {
+      return;
+    }
+    if (saveAttemptedRef.current === jobId) {
+      return;
+    }
+    saveAttemptedRef.current = jobId;
+    void saveAndOpen(data.plan, data.candidates);
+  }, [jobId, query.data, saveAndOpen]);
+
+  const handleSaveRetry = () => {
+    const data = query.data;
+    if (data?.status === 'done' && data.plan) {
+      void saveAndOpen(data.plan, data.candidates);
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTimedOut(true), 600000);
     return () => window.clearTimeout(timer);
   }, [jobId]);
 
@@ -66,6 +129,11 @@ export default function TripPage() {
     if (!plan) {
       return;
     }
+    const targetDay = plan.day_plans.find((day) => day.day_index === dayIndex);
+    if (!targetDay || targetDay.attractions.length <= 1) {
+      message.warning('每天至少保留 1 个景点');
+      return;
+    }
     setPlan(removeAttractionFromPlan(plan, attraction.poi_id, dayIndex));
     message.success('已从行程移除');
   };
@@ -90,15 +158,17 @@ export default function TripPage() {
 
   if (!jobId) {
     return (
-      <Layout style={{ minHeight: '100vh', padding: 24 }}>
-        <Alert type="error" showIcon message="缺少任务号" />
-      </Layout>
+      <div className="trip-page">
+        <div className="page-message">
+          <Alert type="error" showIcon message="缺少任务号" />
+        </div>
+      </div>
     );
   }
 
   if (query.isLoading) {
     return (
-      <Layout className="trip-page">
+      <div className="trip-page">
         <header className="app-header">
           <Typography.Title level={4} style={{ margin: 0 }}>
             旅行规划
@@ -112,25 +182,27 @@ export default function TripPage() {
             <Skeleton active paragraph={{ rows: 8 }} />
           </aside>
         </main>
-      </Layout>
+      </div>
     );
   }
 
   if (query.isError) {
     return (
-      <Layout style={{ minHeight: '100vh', padding: 24 }}>
-        <Alert
-          type="error"
-          showIcon
-          message="无法获取任务状态"
-          description={getErrorMessage(query.error)}
-          action={
-            <Button size="small" onClick={() => navigate('/')}>
-              返回首页
-            </Button>
-          }
-        />
-      </Layout>
+      <div className="trip-page">
+        <div className="page-message">
+          <Alert
+            type="error"
+            showIcon
+            message="无法获取任务状态"
+            description={getErrorMessage(query.error)}
+            action={
+              <Button size="small" onClick={() => navigate('/')}>
+                返回首页
+              </Button>
+            }
+          />
+        </div>
+      </div>
     );
   }
 
@@ -146,7 +218,7 @@ export default function TripPage() {
     : `行程编号 ${jobId.slice(0, 8).toUpperCase()}`;
 
   return (
-    <Layout className="trip-page">
+    <div className="trip-page">
       <header className="app-header">
         <div>
           <Typography.Title level={4} style={{ margin: 0 }}>
@@ -161,14 +233,16 @@ export default function TripPage() {
 
       <main className="trip-layout">
         <div className="map-pane">
-          <MapView
-            candidates={candidates}
-            plan={plan}
-            adding={adding}
-            focusDay={activeDay}
-            onAdd={handleAdd}
-            onRemove={handleRemove}
-          />
+          <Suspense fallback={<div className="map-placeholder">地图加载中</div>}>
+            <MapView
+              candidates={candidates}
+              plan={plan}
+              adding={adding}
+              focusDay={activeDay}
+              onAdd={handleAdd}
+              onRemove={handleRemove}
+            />
+          </Suspense>
           <StatusPill
             status={job.status}
             progress={job.progress}
@@ -177,6 +251,20 @@ export default function TripPage() {
         </div>
 
         <aside className="trip-panel">
+          {saveError && (
+            <Alert
+              type="error"
+              showIcon
+              message="方案保存失败"
+              description={saveError}
+              action={
+                <Button size="small" onClick={handleSaveRetry}>
+                  重试保存
+                </Button>
+              }
+            />
+          )}
+
           {job.status === 'failed' && job.error && (
             <Alert
               type="error"
@@ -195,7 +283,7 @@ export default function TripPage() {
             <Alert
               type="warning"
               showIcon
-              message="生成时间超过 5 分钟"
+              message="生成时间超过 10 分钟"
               description="后端可能仍在处理，可以重新获取状态。"
               action={
                 <Button
@@ -220,6 +308,7 @@ export default function TripPage() {
                 <p style={{ margin: 0 }}>{plan.overall_suggestions || '暂无额外建议'}</p>
               </div>
               <WeatherPanel plan={plan} />
+              <HotelCard plan={plan} />
               <div className="add-row">
                 <span className="muted">添加景点：在地图上选择候选标记</span>
                 <Select
@@ -245,6 +334,6 @@ export default function TripPage() {
           )}
         </aside>
       </main>
-    </Layout>
+    </div>
   );
 }

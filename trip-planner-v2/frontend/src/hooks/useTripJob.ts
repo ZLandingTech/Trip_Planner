@@ -8,6 +8,7 @@ export function useTripJob(jobId: string | undefined, timedOut: boolean) {
     queryFn: () => getTrip(jobId as string),
     enabled: Boolean(jobId),
     retry: 0,
+    refetchIntervalInBackground: true,
     refetchInterval: (query) => {
       if (timedOut) {
         return false;

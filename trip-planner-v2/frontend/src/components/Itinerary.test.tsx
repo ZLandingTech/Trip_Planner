@@ -32,11 +32,11 @@ const plan: TripPlan = {
         },
       ],
       meals: [
-        { type: 'breakfast', name: '早餐', cost: 20 },
+        { type: 'breakfast', name: '早餐铺', cost: 20, address: '人民广场附近', description: '小笼包和豆浆' },
         { type: 'lunch', name: '午餐', cost: 50 },
         { type: 'dinner', name: '晚餐', cost: 30 },
       ],
-      budget: { tickets: 60, meals: 100, transport: 20, total: 180 },
+      budget: { tickets: 60, meals: 100, transport: 20, hotels: 0, total: 180 },
     },
     {
       date: '2026-12-02',
@@ -64,10 +64,11 @@ const plan: TripPlan = {
         { type: 'lunch', name: '午餐', cost: 20 },
         { type: 'dinner', name: '晚餐', cost: 20 },
       ],
-      budget: { tickets: 30, meals: 50, transport: 10, total: 90 },
+      budget: { tickets: 30, meals: 50, transport: 10, hotels: 0, total: 90 },
     },
   ],
-  total_budget: { tickets: 90, meals: 150, transport: 30, total: 270 },
+  total_budget: { tickets: 90, meals: 150, transport: 30, hotels: 0, total: 270 },
+  hotel: null,
   weather_info: [],
   overall_suggestions: '',
 };
@@ -104,5 +105,27 @@ describe('Itinerary', () => {
     expect(container.textContent).toContain('参考评分 4.8');
     expect(container.textContent).toContain('中轴线一日');
     expect(container.textContent).toContain('交通：公共交通');
+    expect(container.textContent).toContain('早餐：早餐铺');
+    expect(container.textContent).toContain('地址：人民广场附近');
+    expect(container.textContent).toContain('小笼包和豆浆');
+  });
+
+  it('disables removing the last attraction in a day', () => {
+    const onRemove = vi.fn();
+    const { container } = render(
+      <Itinerary
+        plan={plan}
+        activeDay={null}
+        onDayClick={() => undefined}
+        onRemove={onRemove}
+      />,
+    );
+
+    const buttons = container.querySelectorAll<HTMLButtonElement>('.remove-attraction');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].disabled).toBe(true);
+
+    fireEvent.click(buttons[0]);
+    expect(onRemove).not.toHaveBeenCalled();
   });
 });

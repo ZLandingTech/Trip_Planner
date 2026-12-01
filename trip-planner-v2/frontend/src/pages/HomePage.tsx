@@ -1,15 +1,18 @@
-import { App, Button, Card, Checkbox, DatePicker, Form, Input, Layout, Select, Typography } from 'antd';
+import { useState } from 'react';
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Form, Input, Row, Select, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { useCreateTrip } from '../hooks/useTripJob';
 import { getErrorMessage } from '../services/api';
-import type { CreateTripPayload, Transportation } from '../types';
+import { clearActiveJob, getActiveJob, setActiveJob, type ActiveJob } from '../utils/activeJob';
+import type { CreateTripPayload, DiningLevel, HotelLevel, Transportation } from '../types';
 
-const { Content } = Layout;
 const { RangePicker } = DatePicker;
 
 const CATEGORY_OPTIONS = ['历史文化', '自然风光', '美食', '购物', '艺术', '休闲'];
+const HOTEL_LEVEL_OPTIONS: HotelLevel[] = ['经济型', '舒适型', '豪华', '民宿'];
+const DINING_LEVEL_OPTIONS: DiningLevel[] = ['经济', '舒适', '高档'];
 
 interface FormValues {
   city: string;
@@ -17,6 +20,8 @@ interface FormValues {
   transportation: Transportation;
   preferences: string[];
   free_text_input: string;
+  hotel_level: HotelLevel;
+  dining_level: DiningLevel;
 }
 
 export default function HomePage() {
@@ -24,6 +29,7 @@ export default function HomePage() {
   const { message } = App.useApp();
   const create = useCreateTrip();
   const [form] = Form.useForm<FormValues>();
+  const [activeJob, setActiveJobState] = useState<ActiveJob | null>(() => getActiveJob());
   const range = Form.useWatch('range', form);
   const days = range?.[0] && range?.[1] ? range[1].diff(range[0], 'day') + 1 : null;
 
@@ -36,10 +42,19 @@ export default function HomePage() {
       transportation: values.transportation,
       preferences: values.preferences ?? [],
       free_text_input: values.free_text_input ?? '',
+      hotel_level: values.hotel_level,
+      dining_level: values.dining_level,
     };
 
     try {
       const data = await create.mutateAsync(payload);
+      setActiveJob({
+        jobId: data.job_id,
+        city: values.city,
+        startDate: payload.start_date,
+        endDate: payload.end_date,
+        createdAt: Date.now(),
+      });
       navigate(`/trips/${data.job_id}`);
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -47,20 +62,49 @@ export default function HomePage() {
   };
 
   return (
-    <Layout style={{ minHeight: '100vh', background: 'var(--paper)' }}>
-      <Content style={{ width: '100%', maxWidth: 680, margin: '64px auto', padding: '0 24px' }}>
+    <div className="home-page">
+      <div className="home-inner">
         <Typography.Title level={2} style={{ marginBottom: 4 }}>
-          AI 旅行规划助手
+          规划一次旅行
         </Typography.Title>
         <Typography.Paragraph type="secondary">
           选择日期和偏好，生成一份可执行的行程。
         </Typography.Paragraph>
 
+        {activeJob && (
+          <Alert
+            type="info"
+            showIcon
+            closable
+            message="有一个行程任务未查看"
+            description={`${activeJob.city} · ${activeJob.startDate} 至 ${activeJob.endDate}。离开页面不会中断生成；继续查看或关闭提示后才能新建行程。`}
+            action={
+              <Button
+                size="small"
+                type="primary"
+                onClick={() => navigate(`/trips/${activeJob.jobId}`)}
+              >
+                继续查看
+              </Button>
+            }
+            onClose={() => {
+              clearActiveJob();
+              setActiveJobState(null);
+            }}
+            style={{ marginBottom: 16 }}
+          />
+        )}
+
         <Card>
           <Form<FormValues>
             form={form}
             layout="vertical"
-            initialValues={{ transportation: '公共交通', preferences: [] }}
+            initialValues={{
+              transportation: '公共交通',
+              preferences: [],
+              hotel_level: '经济型',
+              dining_level: '经济',
+            }}
             onFinish={onFinish}
           >
             <Form.Item
@@ -115,6 +159,23 @@ export default function HomePage() {
               <Checkbox.Group options={CATEGORY_OPTIONS} />
             </Form.Item>
 
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item label="酒店档次" name="hotel_level">
+                  <Select
+                    options={HOTEL_LEVEL_OPTIONS.map((value) => ({ value, label: value }))}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="餐饮档次" name="dining_level">
+                  <Select
+                    options={DINING_LEVEL_OPTIONS.map((value) => ({ value, label: value }))}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
             <Form.Item label="额外要求" name="free_text_input">
               <Input.TextArea
                 rows={3}
@@ -123,12 +184,18 @@ export default function HomePage() {
               />
             </Form.Item>
 
-            <Button type="primary" htmlType="submit" block loading={create.isPending}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              block
+              loading={create.isPending}
+              disabled={Boolean(activeJob)}
+            >
               生成行程
             </Button>
           </Form>
         </Card>
-      </Content>
-    </Layout>
+      </div>
+    </div>
   );
 }

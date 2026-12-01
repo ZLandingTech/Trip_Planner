@@ -37,6 +37,9 @@ export default function StatusPill({ status, progress, candidateCount }: Props) 
           </span>
         ))}
       </span>
+      {status === 'planning' && (
+        <span className="status-hint">规划通常需要 2–5 分钟，请保持页面打开</span>
+      )}
     </div>
   );
 }

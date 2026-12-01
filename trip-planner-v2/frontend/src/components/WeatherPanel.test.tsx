@@ -10,7 +10,8 @@ const plan: TripPlan = {
   days: 3,
   nights: 2,
   day_plans: [],
-  total_budget: { tickets: 0, meals: 0, transport: 0, total: 0 },
+  total_budget: { tickets: 0, meals: 0, transport: 0, hotels: 0, total: 0 },
+  hotel: null,
   weather_info: [
     {
       date: '2026-12-01',

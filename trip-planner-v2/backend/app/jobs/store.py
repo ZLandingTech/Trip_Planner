@@ -8,8 +8,10 @@ from dataclasses import dataclass, field
 from app.models.schemas import (
     Attraction,
     ErrorInfo,
+    Hotel,
     JobResponse,
     JobStatus,
+    Restaurant,
     TripPlan,
     TripRequest,
     WeatherInfo,
@@ -26,6 +28,8 @@ class Job:
     status: JobStatus = "queued"
     progress: int = 0
     candidates: list[Attraction] = field(default_factory=list)
+    hotel_candidates: list[Hotel] = field(default_factory=list)
+    restaurant_candidates: list[Restaurant] = field(default_factory=list)
     weather_info: list[WeatherInfo] = field(default_factory=list)
     weather_note: str = ""
     plan: TripPlan | None = None
@@ -56,6 +60,26 @@ class JobStore:
             job = Job(id=str(uuid.uuid4()), user_id=user_id, request=request)
             self._jobs[job.id] = job
             return job
+
+    async def create_checked(
+        self,
+        user_id: str,
+        request: TripRequest,
+    ) -> tuple[Job | None, Job | None]:
+        """同一用户已有活动任务时拒绝创建，返回 (新任务, 活动任务)。"""
+        async with self._lock:
+            self._cleanup_locked()
+            for existing in self._jobs.values():
+                if existing.user_id == user_id and existing.status in (
+                    "queued",
+                    "searching",
+                    "planning",
+                ):
+                    return None, existing
+
+            job = Job(id=str(uuid.uuid4()), user_id=user_id, request=request)
+            self._jobs[job.id] = job
+            return job, None
 
     async def get(self, job_id: str) -> Job | None:
         async with self._lock:

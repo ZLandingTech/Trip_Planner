@@ -5,11 +5,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import trips
+from .api import map_snapshot, trips
 from .config import settings
 from .errors import ApiError
+from .logging_config import configure_logging
 
-app = FastAPI(title="AI 旅行规划助手", version="0.2.0")
+configure_logging()
+
+app = FastAPI(title="AI 旅行规划助手", version="1.0.0-rc.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(trips.router, prefix="/api")
+app.include_router(map_snapshot.router, prefix="/api")
 
 
 @app.exception_handler(ApiError)

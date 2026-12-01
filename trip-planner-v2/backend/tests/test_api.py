@@ -79,3 +79,24 @@ def test_retry_not_allowed_for_queued_job(client, monkeypatch):
     response = client.post(f"/api/trips/{created['job_id']}/retry")
     assert response.status_code == 409
     assert response.json()["code"] == "RETRY_NOT_ALLOWED"
+
+
+def test_rejects_second_active_job(client, monkeypatch):
+    from app.api import trips
+
+    monkeypatch.setattr(trips, "start_job", lambda *args, **kwargs: None)
+
+    first = client.post(
+        "/api/trips",
+        headers={"X-User-Id": "user-1"},
+        json=trip_body(),
+    )
+    assert first.status_code == 202
+
+    second = client.post(
+        "/api/trips",
+        headers={"X-User-Id": "user-1"},
+        json=trip_body(),
+    )
+    assert second.status_code == 409
+    assert second.json()["code"] == "JOB_IN_PROGRESS"

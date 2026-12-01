@@ -21,6 +21,10 @@ export default function BudgetPanel({ plan }: Props) {
         <span>市内交通</span>
         <span>¥{budget.transport}</span>
       </div>
+      <div className="budget-row">
+        <span>住宿</span>
+        <span>¥{budget.hotels}</span>
+      </div>
       <div className="budget-row budget-total">
         <span>总预算</span>
         <span>¥{budget.total}</span>

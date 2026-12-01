@@ -15,7 +15,13 @@ async def create_trip(
     request: TripRequest,
     user_id: str = Header(..., alias="X-User-Id"),
 ) -> CreateTripResponse:
-    job = await store.create(user_id=user_id, request=request)
+    job, active = await store.create_checked(user_id=user_id, request=request)
+    if job is None:
+        raise ApiError(
+            409,
+            "JOB_IN_PROGRESS",
+            "已有正在生成的行程，请继续查看当前任务或等待完成",
+        )
     start_job(job.id, store, amap, weather, llm)
     return CreateTripResponse(job_id=job.id, status=job.status)
 

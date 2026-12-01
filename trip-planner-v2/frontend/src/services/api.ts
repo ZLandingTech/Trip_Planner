@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { CreateTripPayload, CreateTripResponse, JobResponse } from '../types';
+import type { MapSnapshotPayload } from '../export/types';
 
 const USER_ID_KEY = 'trip_planner_user_id';
 
@@ -32,6 +33,14 @@ export async function getTrip(jobId: string): Promise<JobResponse> {
 
 export async function retryTrip(jobId: string): Promise<CreateTripResponse> {
   const { data } = await api.post<CreateTripResponse>(`/trips/${jobId}/retry`);
+  return data;
+}
+
+export async function fetchMapSnapshot(payload: MapSnapshotPayload): Promise<Blob> {
+  const { data } = await api.post<Blob>('/map-snapshot', payload, {
+    responseType: 'blob',
+    timeout: 20000,
+  });
   return data;
 }
 

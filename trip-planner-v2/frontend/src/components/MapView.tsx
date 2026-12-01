@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AMapLoader from '@amap/amap-jsapi-loader';
 import { Button } from 'antd';
-import type { Attraction, TripPlan } from '../types';
+import type { Attraction, Hotel, TripPlan } from '../types';
 import { dayColors } from '../theme';
 
 interface Props {
@@ -13,15 +13,39 @@ interface Props {
   onRemove: (attraction: Attraction, dayIndex: number) => void;
 }
 
-interface Selected {
+interface SelectedAttraction {
   attraction: Attraction;
   kind: 'candidate' | 'planned';
   dayIndex?: number;
   position: [number, number];
 }
 
+interface SelectedHotel {
+  hotel: Hotel;
+  kind: 'hotel';
+  position: [number, number];
+}
+
+type Selected = SelectedAttraction | SelectedHotel;
+
 const CARD_WIDTH = 240;
 const CARD_HEIGHT = 170;
+
+function bindMarkerClick(element: HTMLElement, handler: () => void): void {
+  element.setAttribute('role', 'button');
+  element.tabIndex = 0;
+  element.addEventListener('click', (event) => {
+    event.stopPropagation();
+    handler();
+  });
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      handler();
+    }
+  });
+}
 
 export default function MapView({
   candidates,
@@ -161,7 +185,7 @@ export default function MapView({
         offset: new AMap.Pixel(-7, -7),
         zIndex: 20,
       });
-      marker.on('click', () => {
+      bindMarkerClick(wrapper, () => {
         if (adding) {
           onAddRef.current(candidate);
           return;
@@ -200,7 +224,7 @@ export default function MapView({
             offset: new AMap.Pixel(-9, -9),
             zIndex: 100 + day.day_index,
           });
-          marker.on('click', () => {
+          bindMarkerClick(wrapper, () => {
             setSelected({
               attraction: item,
               kind: 'planned',
@@ -243,13 +267,45 @@ export default function MapView({
         dayOverlaysRef.current[day.day_index] = dayOverlays;
         overlays.push(...dayOverlays);
       }
+
+      const hotel = plan.hotel;
+      if (hotel && hotel.lng != null && hotel.lat != null) {
+        const hotelPosition: [number, number] = [hotel.lng, hotel.lat];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'map-marker-wrap hotel-wrap';
+
+        const badge = document.createElement('div');
+        badge.className = 'map-marker hotel';
+        badge.textContent = 'H';
+
+        const label = document.createElement('span');
+        label.className = 'map-marker-label';
+        label.textContent = '酒店';
+
+        wrapper.append(badge, label);
+
+        const marker = new AMap.Marker({
+          position: hotelPosition,
+          content: wrapper,
+          offset: new AMap.Pixel(-11, -11),
+          zIndex: 200,
+        });
+        bindMarkerClick(wrapper, () => {
+          setSelected({ hotel, kind: 'hotel', position: hotelPosition });
+        });
+        overlays.push(marker);
+
+        for (const dayOverlays of Object.values(dayOverlaysRef.current)) {
+          dayOverlays.push(marker);
+        }
+      }
     }
 
     allOverlaysRef.current = overlays;
 
     if (overlays.length > 0) {
       map.add(overlays);
-      map.setFitView(overlays, false, [60, 60, 60, 60]);
+      map.setFitView(overlays, true, [60, 60, 60, 60]);
     }
 
     setSelected(null);
@@ -265,7 +321,7 @@ export default function MapView({
         ? allOverlaysRef.current
         : dayOverlaysRef.current[focusDay] ?? [];
     if (overlays.length > 0) {
-      map.setFitView(overlays, false, [90, 90, 90, 90]);
+      map.setFitView(overlays, true, [90, 90, 90, 90]);
     }
   }, [focusDay, ready, plan]);
 
@@ -298,7 +354,9 @@ export default function MapView({
       {selected && cardPosition && (
         <div className="selection-card" style={cardPosition}>
           <div className="selection-head">
-            <strong>{selected.attraction.name}</strong>
+            <strong>
+              {selected.kind === 'hotel' ? selected.hotel.name : selected.attraction.name}
+            </strong>
             <button
               type="button"
               className="selection-close"
@@ -308,33 +366,56 @@ export default function MapView({
               ×
             </button>
           </div>
-          <div className="selection-line">参考门票 ¥{selected.attraction.ticket_price ?? '未知'}</div>
-          <div className="selection-line">建议游玩 {selected.attraction.duration_minutes} 分钟</div>
-          {selected.attraction.highlight && (
-            <div className="selection-line">{selected.attraction.highlight}</div>
-          )}
-          {selected.kind === 'candidate' ? (
-            <Button
-              size="small"
-              type="primary"
-              onClick={() => {
-                onAddRef.current(selected.attraction);
-                setSelected(null);
-              }}
-            >
-              加入行程
-            </Button>
+          {selected.kind === 'hotel' ? (
+            <>
+              {selected.hotel.address && (
+                <div className="selection-line">地址：{selected.hotel.address}</div>
+              )}
+              {selected.hotel.rating != null && (
+                <div className="selection-line">参考评分 {selected.hotel.rating}</div>
+              )}
+              <div className="selection-line">
+                参考价格 ¥{selected.hotel.estimated_cost}/晚
+                {selected.hotel.price_range ? `（${selected.hotel.price_range}）` : ''}
+              </div>
+              {selected.hotel.distance && (
+                <div className="selection-line">{selected.hotel.distance}</div>
+              )}
+              {selected.hotel.hotel_type && (
+                <div className="selection-line">类型：{selected.hotel.hotel_type}</div>
+              )}
+            </>
           ) : (
-            <Button
-              size="small"
-              danger
-              onClick={() => {
-                onRemoveRef.current(selected.attraction, selected.dayIndex ?? 0);
-                setSelected(null);
-              }}
-            >
-              从行程移除
-            </Button>
+            <>
+              <div className="selection-line">参考门票 ¥{selected.attraction.ticket_price ?? '未知'}</div>
+              <div className="selection-line">建议游玩 {selected.attraction.duration_minutes} 分钟</div>
+              {selected.attraction.highlight && (
+                <div className="selection-line">{selected.attraction.highlight}</div>
+              )}
+              {selected.kind === 'candidate' ? (
+                <Button
+                  size="small"
+                  type="primary"
+                  onClick={() => {
+                    onAddRef.current(selected.attraction);
+                    setSelected(null);
+                  }}
+                >
+                  加入行程
+                </Button>
+              ) : (
+                <Button
+                  size="small"
+                  danger
+                  onClick={() => {
+                    onRemoveRef.current(selected.attraction, selected.dayIndex ?? 0);
+                    setSelected(null);
+                  }}
+                >
+                  从行程移除
+                </Button>
+              )}
+            </>
           )}
         </div>
       )}

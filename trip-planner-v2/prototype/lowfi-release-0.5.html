@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner 0.5.1 低保真原型：导出图片</title>
+<style>
+  :root {
+    --ink: #1b2421;
+    --muted: #66736d;
+    --paper: #f4f6f3;
+    --surface: #ffffff;
+    --line: #d3dad5;
+    --primary: #176b5b;
+    --day-1: #2e5e8c;
+    --day-2: #b0602a;
+    --success: #2f7d4f;
+    --warning: #a66a1e;
+    --error: #b23a32;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #ececec;
+    color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    overflow-x: auto;
+  }
+  .canvas { width: 960px; margin: 0 auto; }
+  .intro {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .intro h1 { font-size: 16px; margin: 0 0 8px; }
+  .intro .meta { color: var(--muted); font-size: 12px; }
+  .frame {
+    width: 960px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .frame-title {
+    position: absolute;
+    top: -12px;
+    left: 16px;
+    background: #ececec;
+    padding: 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .frame-inner { padding: 0 20px 20px; }
+  .topbar {
+    height: 56px;
+    margin: 0 -20px 20px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+  .brand { font-size: 15px; font-weight: 600; }
+  .tabs { display: flex; height: 56px; gap: 24px; }
+  .tab {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--primary); font-weight: 600; }
+  .topbar .right { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    border: 1px solid var(--ink);
+  }
+  .btn.primary { background: var(--primary); border-color: var(--primary); }
+  .btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn.tiny { padding: 4px 9px; font-size: 12px; }
+  .btn.loading { background: #3f7f73; border-color: #3f7f73; }
+  .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 4px 0 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-head h2 { font-size: 20px; margin: 0 0 4px; }
+  .header-actions { display: flex; align-items: center; gap: 12px; }
+  .saved { color: var(--success); font-size: 12px; }
+  .budget { font-weight: 600; font-size: 13px; }
+  .callout {
+    margin-top: 16px;
+    border-left: 3px solid var(--primary);
+    padding: 10px 12px;
+    background: #f2f7f4;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .detail-preview {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .map {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: repeating-linear-gradient(45deg, #f2f2f2, #f2f2f2 10px, #fafafa 10px, #fafafa 20px);
+    position: relative;
+    min-height: 280px;
+    overflow: hidden;
+  }
+  .map-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 2px 6px;
+  }
+  .marker { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+  .marker.d1 { background: var(--day-1); }
+  .marker.d2 { background: var(--day-2); }
+  .marker.hotel {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(27, 36, 33, 0.25);
+  }
+  .hotel-tag {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .day-label {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .panel { display: flex; flex-direction: column; gap: 10px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #fff; }
+  .box h3 { font-size: 13px; margin: 0 0 6px; }
+  .poster-wrap { padding: 24px 0; display: flex; justify-content: center; background: #fafbfa; }
+  .poster {
+    width: 720px;
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 32px;
+  }
+  .poster-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .poster-brand { color: var(--primary); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+  .poster h2 { font-size: 26px; margin: 8px 0 6px; }
+  .poster-meta { color: var(--muted); font-size: 13px; }
+  .poster-budget { text-align: right; }
+  .poster-budget b { display: block; font-size: 22px; }
+  .poster-budget span { color: var(--muted); font-size: 11px; }
+  .poster-map {
+    position: relative;
+    height: 280px;
+    margin: 24px 0 18px;
+    border: 1px solid var(--line);
+    background: repeating-linear-gradient(45deg, #f2f2f2, #f2f2f2 12px, #fafafa 12px, #fafafa 24px);
+    overflow: hidden;
+  }
+  .poster-map .map-label { font-size: 9px; }
+  .poster-hotel {
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12px;
+  }
+  .poster-hotel b { font-size: 13px; }
+  .poster-hotel .muted { font-size: 11px; }
+  .poster-days {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .poster-day { border-top: 3px solid var(--line); padding-top: 10px; }
+  .poster-day.d1 { border-top-color: var(--day-1); }
+  .poster-day.d2 { border-top-color: var(--day-2); }
+  .poster-day-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .poster-attraction { font-size: 12px; padding: 4px 0; border-bottom: 1px solid #edf0ee; }
+  .poster-meal { font-size: 11px; color: var(--muted); padding: 4px 0; border-bottom: 1px solid #edf0ee; }
+  .poster-meal:last-child { border-bottom: none; }
+  .poster-footer {
+    margin-top: 22px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .states { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .state-box {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px;
+    background: #fff;
+    min-height: 190px;
+  }
+  .state-box h3 { font-size: 13px; margin: 0 0 12px; }
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #eaf5ee;
+    color: var(--success);
+    border: 1px solid #cfe5d7;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+  .alert {
+    border: 1px solid #e8c9c6;
+    background: #fdf3f2;
+    color: var(--error);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .alert .alert-title { font-weight: 600; margin-bottom: 4px; }
+  .alert-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .divider { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="intro">
+    <h1>0.5.1 低保真原型：导出图片</h1>
+    <div>只确认入口、导出内容、图片排版和状态，不代表最终视觉。重点：方案详情导出、浏览器本地生成、地图 + 行程摘要、文件名、失败不下载半成品。</div>
+    <div class="meta">对应 PRD-0.5.md 的 0.5.1；0.4 的方案列表和详情保持不变。</div>
+  </div>
+
+  <section class="frame">
+    <div class="frame-title">1. 方案详情入口 · 960×420</div>
+    <div class="frame-inner">
+      <header class="topbar">
+        <span class="brand">AI 旅行规划助手</span>
+        <nav class="tabs">
+          <span class="tab">新建行程</span>
+          <span class="tab active">我的方案</span>
+        </nav>
+        <span class="right">方案保存在当前浏览器</span>
+      </header>
+      <div class="detail-head">
+        <div>
+          <h2>上海 2 天 1 晚</h2>
+          <span class="muted">2026-12-01 至 2026-12-02 · 行程编号 8B60172A</span>
+        </div>
+        <div class="header-actions">
+          <span class="saved">已保存 · 12:08</span>
+          <span class="budget">总预算 ¥962</span>
+          <span class="btn primary">导出图片</span>
+        </div>
+      </div>
+      <div class="callout">导出图片放在方案详情右上角，只在方案详情提供；方案列表不提供导出。点击后生成 PNG 并直接下载，不打开新页面。</div>
+      <div class="detail-preview">
+        <div class="map">
+          <div class="map-label">地图快照会进入导出图片</div>
+          <div class="marker d1" style="left:24%;top:34%"></div>
+          <div class="marker d1" style="left:38%;top:52%"></div>
+          <div class="marker d1" style="left:50%;top:40%"></div>
+          <div class="day-label" style="left:31%;top:27%">Day 1</div>
+          <div class="marker d2" style="left:60%;top:58%"></div>
+          <div class="marker d2" style="left:72%;top:70%"></div>
+          <div class="marker d2" style="left:80%;top:54%"></div>
+          <div class="day-label" style="left:68%;top:50%">Day 2</div>
+          <div class="marker hotel" style="left:66%;top:38%">H</div>
+          <div class="hotel-tag" style="left:70%;top:35%">酒店</div>
+        </div>
+        <div class="panel">
+          <div class="box">
+            <h3>导出文件名</h3>
+            <div class="small">trip-planner-上海-2026-12-01.png</div>
+          </div>
+          <div class="box">
+            <h3>导出内容</h3>
+            <div class="small">标题、日期、总预算、地图快照、酒店摘要、每日景点和餐厅名称、每日预算。</div>
+          </div>
+          <div class="box">
+            <h3>不进入图片</h3>
+            <div class="small">完整景点描述、餐厅地址、总体建议长文、候选景点。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">2. 导出图片内容 · 1200px 宽竖版（按 720px 展示）</div>
+    <div class="poster-wrap">
+      <div class="poster">
+        <div class="poster-head">
+          <div>
+            <div class="poster-brand">AI 旅行规划助手</div>
+            <h2>上海 2 天 1 晚</h2>
+            <div class="poster-meta">2026-12-01 至 2026-12-02 · 2 天 1 晚</div>
+          </div>
+          <div class="poster-budget">
+            <b>¥962</b>
+            <span>总预算</span>
+          </div>
+        </div>
+
+        <div class="poster-map">
+          <div class="map-label">地图快照：规划景点、Day N 和酒店 H</div>
+          <div class="marker d1" style="left:22%;top:34%"></div>
+          <div class="marker d1" style="left:34%;top:52%"></div>
+          <div class="marker d1" style="left:46%;top:38%"></div>
+          <div class="day-label" style="left:29%;top:27%">Day 1</div>
+          <div class="marker d2" style="left:58%;top:60%"></div>
+          <div class="marker d2" style="left:68%;top:72%"></div>
+          <div class="marker d2" style="left:78%;top:56%"></div>
+          <div class="day-label" style="left:66%;top:51%">Day 2</div>
+          <div class="marker hotel" style="left:64%;top:38%">H</div>
+          <div class="hotel-tag" style="left:68%;top:35%">酒店</div>
+        </div>
+
+        <div class="poster-hotel">
+          <div>
+            <b>大隐国际青年旅舍（上海陆家嘴滨江道店）</b>
+            <div class="muted" style="margin-top:3px">参考评分 4.7 · 距外滩-观景平台约 3.5 km</div>
+          </div>
+          <div style="text-align:right">
+            <div>¥180/晚</div>
+            <div class="muted">1 晚 · 住宿 ¥180</div>
+          </div>
+        </div>
+
+        <div class="poster-days">
+          <div class="poster-day d1">
+            <div class="poster-day-head"><span>Day 1 · 12-01</span><span>¥662</span></div>
+            <div class="poster-attraction">上海博物馆（人民广场馆）</div>
+            <div class="poster-attraction">外滩</div>
+            <div class="poster-attraction">上海新天地</div>
+            <div class="poster-meal">早餐 · 沪西老弄堂面馆</div>
+            <div class="poster-meal">午餐 · 李百蟹蟹黄面</div>
+            <div class="poster-meal">晚餐 · The Captain 船长餐厅酒吧</div>
+          </div>
+          <div class="poster-day d2">
+            <div class="poster-day-head"><span>Day 2 · 12-02</span><span>¥300</span></div>
+            <div class="poster-attraction">上海豫园</div>
+            <div class="poster-attraction">上海城隍庙</div>
+            <div class="poster-attraction">万国建筑博览群</div>
+            <div class="poster-meal">早餐 · 外滩家宴</div>
+            <div class="poster-meal">午餐 · 贯贯吉清真餐厅</div>
+            <div class="poster-meal">晚餐 · OTF加州餐厅</div>
+          </div>
+        </div>
+
+        <div class="poster-footer">
+          <span>由 AI 旅行规划助手生成</span>
+          <span>价格、评分和天气为参考信息</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">3. 导出状态 · 960×360</div>
+    <div class="frame-inner" style="padding-top:20px">
+      <div class="states">
+        <div class="state-box">
+          <h3>生成中</h3>
+          <div class="header-actions">
+            <span class="btn loading">生成中</span>
+            <span class="small">按钮禁用，避免重复导出。</span>
+          </div>
+          <hr class="divider">
+          <div class="small">图片在浏览器本地合成；生成期间不调用方案保存接口，不上传方案。</div>
+        </div>
+        <div class="state-box">
+          <h3>生成成功</h3>
+          <div class="toast">图片已生成，开始下载</div>
+          <div class="small" style="margin-top:10px">文件名：trip-planner-上海-2026-12-01.png</div>
+        </div>
+        <div class="state-box">
+          <h3>生成失败</h3>
+          <div class="alert">
+            <div class="alert-title">导出图片失败</div>
+            <div>地图快照生成失败，未下载文件。请重试。</div>
+            <div class="alert-actions">
+              <span class="btn ghost tiny">重试</span>
+            </div>
+          </div>
+        </div>
+        <div class="state-box">
+          <h3>地图未就绪 / 方案不可用</h3>
+          <div class="alert">
+            <div class="alert-title">暂时无法导出</div>
+            <div>地图尚未加载完成，或方案数据不可用。关闭提示后稍后重试。</div>
+          </div>
+          <div class="small" style="margin-top:8px">不生成缺地图的半成品图片。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro">
+    <div><b>评审问题</b></div>
+    <div>1. 导出入口只放方案详情右上角，是否够清楚？</div>
+    <div>2. 图片内容“地图 + 摘要”是否够用，是否需要加总体建议或酒店地址？</div>
+    <div>3. 两列每日摘要的排版，对 2 天行程是否易读？3 天以上是否接受自动加长？</div>
+    <div>4. 文件名规则和失败不下载半成品，是否符合预期？</div>
+    <div>5. 导出图片不显示完整描述和餐厅地址，是否接受？</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner 0.4 低保真原型：方案中心</title>
+<style>
+  :root {
+    --ink: #1b2421;
+    --muted: #66736d;
+    --paper: #f4f6f3;
+    --surface: #ffffff;
+    --line: #d3dad5;
+    --primary: #176b5b;
+    --day-1: #2e5e8c;
+    --day-2: #b0602a;
+    --success: #2f7d4f;
+    --warning: #a66a1e;
+    --error: #b23a32;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #ececec;
+    color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    overflow-x: auto;
+  }
+  .canvas { width: 960px; margin: 0 auto; }
+  .intro {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .intro h1 { font-size: 16px; margin: 0 0 8px; }
+  .intro .meta { color: var(--muted); font-size: 12px; }
+  .frame {
+    width: 960px;
+    min-height: 760px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .frame-title {
+    position: absolute;
+    top: -12px;
+    left: 16px;
+    background: #ececec;
+    padding: 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .frame-inner { padding: 0 20px 20px; }
+  .topbar {
+    height: 56px;
+    margin: 0 -20px 20px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+  .brand { font-size: 15px; font-weight: 600; }
+  .tabs { display: flex; height: 56px; gap: 24px; }
+  .tab {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--primary); font-weight: 600; }
+  .tab .count { margin-left: 6px; color: var(--muted); font-weight: 400; }
+  .topbar .right { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .form { width: 720px; margin: 0 auto; }
+  .section { margin-bottom: 14px; }
+  .section-title { font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+  .row { display: flex; gap: 12px; }
+  .field { flex: 1; }
+  .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .input, .textarea {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fafafa;
+    font-size: 13px;
+    color: #666;
+  }
+  .input { height: 36px; display: flex; align-items: center; padding: 0 12px; }
+  .textarea { height: 58px; padding: 9px 12px; }
+  .auto { font-size: 12px; color: var(--primary); margin-top: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #fff;
+  }
+  .chip.active { border-color: var(--primary); color: var(--primary); background: #edf6f3; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 5px;
+    font-size: 13px;
+    border: 1px solid var(--ink);
+  }
+  .btn.primary { background: var(--primary); border-color: var(--primary); }
+  .btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn.tiny { padding: 4px 9px; font-size: 12px; }
+  .btn.disabled { background: #fff; color: #aab2ae; border-color: var(--line); }
+  .plans-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .plans-head h2 { font-size: 18px; margin: 0 0 4px; }
+  .search {
+    width: 260px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fafafa;
+    color: #999;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .plan-list { border-top: 1px solid var(--line); }
+  .plan-item { border-bottom: 1px solid var(--line); }
+  .plan-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 2px;
+  }
+  .chevron { width: 14px; color: var(--muted); font-size: 12px; }
+  .plan-title { font-size: 14px; font-weight: 600; }
+  .plan-meta { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .plan-actions { margin-left: auto; display: flex; gap: 8px; }
+  .plan-body {
+    margin: 0 0 14px 26px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fafbfa;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .summary-grid b { display: block; color: var(--ink); font-weight: 600; margin-top: 2px; }
+  .list-note {
+    margin-top: 12px;
+    border-left: 3px solid var(--ink);
+    padding-left: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+  .detail-head h2 { font-size: 20px; margin: 0 0 4px; }
+  .saved { color: var(--success); font-size: 12px; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    min-height: 640px;
+  }
+  .map {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: repeating-linear-gradient(45deg, #f2f2f2, #f2f2f2 10px, #fafafa 10px, #fafafa 20px);
+    position: relative;
+    min-height: 640px;
+    overflow: hidden;
+  }
+  .map-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 2px 6px;
+  }
+  .marker { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+  .marker.d1 { background: var(--day-1); }
+  .marker.d2 { background: var(--day-2); }
+  .marker.candidate { width: 11px; height: 11px; border: 2px solid var(--muted); background: #fff; }
+  .marker.hotel {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(27, 36, 33, 0.25);
+  }
+  .hotel-tag {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .day-label {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .map-card {
+    position: absolute;
+    width: 236px;
+    background: #fff;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    left: 230px;
+    top: 70px;
+  }
+  .map-card strong { display: block; font-size: 12px; margin-bottom: 4px; }
+  .panel { display: flex; flex-direction: column; gap: 10px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #fff; }
+  .box h3 { font-size: 13px; margin: 0 0 6px; }
+  .day-block { border-left: 3px solid var(--line); padding: 0 0 10px 10px; margin-bottom: 8px; }
+  .day-block.d1 { border-left-color: var(--day-1); }
+  .day-block.d2 { border-left-color: var(--day-2); }
+  .day-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .attraction {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 5px 0;
+    border-bottom: 1px solid #edf0ee;
+    font-size: 12px;
+  }
+  .attraction:last-child { border-bottom: none; }
+  .drag {
+    width: 10px;
+    height: 16px;
+    margin-top: 2px;
+    background: repeating-linear-gradient(to bottom, var(--line) 0 2px, transparent 2px 5px);
+    cursor: grab;
+    flex: 0 0 auto;
+  }
+  .attraction-main { flex: 1; }
+  .attraction-name { font-weight: 600; }
+  .attraction-meta { color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .meal { padding: 4px 0; font-size: 11px; color: var(--muted); border-bottom: 1px solid #edf0ee; }
+  .meal:last-child { border-bottom: none; }
+  .meal-title { display: flex; justify-content: space-between; color: var(--ink); font-size: 12px; }
+  .meal-meta { margin-top: 2px; line-height: 1.5; }
+  .warn-note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--warning);
+    background: #fbf3e6;
+    border-radius: 3px;
+    padding: 3px 6px;
+  }
+  .sort-note { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
+  .add-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .add-row .select { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
+  .budget-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+  .budget-total { border-top: 1px solid var(--ink); margin-top: 4px; padding-top: 6px; font-weight: 600; }
+  .weather-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #edf0ee;
+    font-size: 11px;
+  }
+  .weather-row:last-of-type { border-bottom: none; }
+  .hotel-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+  .hotel-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+  .hotel-price { margin-top: 5px; color: var(--primary); font-size: 11px; }
+  .states { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .state-box {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 16px;
+    min-height: 260px;
+  }
+  .state-box h3 { font-size: 13px; margin: 0 0 12px; }
+  .modal {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    padding: 16px;
+    box-shadow: 0 4px 16px rgba(27, 36, 33, 0.10);
+  }
+  .modal h4 { font-size: 14px; margin: 0 0 8px; }
+  .modal p { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 0 0 14px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .empty { text-align: center; padding: 54px 12px; }
+  .empty p { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .alert {
+    border: 1px solid #e8c9c6;
+    background: #fdf3f2;
+    color: var(--error);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .alert .alert-title { font-weight: 600; margin-bottom: 4px; }
+  .alert-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .divider { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="intro">
+    <h1>0.4 低保真原型：方案中心</h1>
+    <div>只确认信息结构、路由和状态，不代表最终视觉。重点：表单/方案双标签、自动保存、方案列表折叠与操作、方案详情拖动排序、每天至少一个景点、浏览器本地保存提示。</div>
+    <div class="meta">对应 PRD-0.4.md；0.3 的酒店、餐厅、天气、预算和地图保留。</div>
+  </div>
+
+  <section class="frame">
+    <div class="frame-title">1. 新建行程 · 960×760</div>
+    <div class="frame-inner">
+      <header class="topbar">
+        <span class="brand">AI 旅行规划助手</span>
+        <nav class="tabs">
+          <span class="tab active">新建行程</span>
+          <span class="tab">我的方案 <span class="count">3</span></span>
+        </nav>
+        <span class="right">方案保存在当前浏览器</span>
+      </header>
+      <div class="form">
+        <div class="section">
+          <div class="row">
+            <div class="field">
+              <div class="label">目标城市</div>
+              <div class="input">上海</div>
+            </div>
+            <div class="field">
+              <div class="label">开始日期</div>
+              <div class="input">2026-12-01</div>
+            </div>
+            <div class="field">
+              <div class="label">结束日期</div>
+              <div class="input">2026-12-03</div>
+            </div>
+          </div>
+          <div class="auto">自动计算：3 天 · 2 晚</div>
+        </div>
+        <div class="section">
+          <div class="section-title">交通方式</div>
+          <div class="chips">
+            <span class="chip active">公共交通</span>
+            <span class="chip">自驾</span>
+            <span class="chip">步行</span>
+            <span class="chip">混合</span>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">景点分类（可多选）</div>
+          <div class="chips">
+            <span class="chip active">历史文化</span>
+            <span class="chip">自然风光</span>
+            <span class="chip active">美食</span>
+            <span class="chip">购物</span>
+            <span class="chip">艺术</span>
+            <span class="chip">休闲</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <div class="section-title">酒店档次</div>
+            <div class="chips">
+              <span class="chip">经济型</span>
+              <span class="chip active">舒适型</span>
+              <span class="chip">豪华</span>
+              <span class="chip">民宿</span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="section-title">餐饮档次</div>
+            <div class="chips">
+              <span class="chip">经济</span>
+              <span class="chip active">舒适</span>
+              <span class="chip">高档</span>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">额外要求</div>
+          <div class="textarea">想住外滩附近，行程不要太赶</div>
+        </div>
+        <div class="btn primary" style="width:100%">生成行程</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">2. 我的方案 · 960×760</div>
+    <div class="frame-inner">
+      <header class="topbar">
+        <span class="brand">AI 旅行规划助手</span>
+        <nav class="tabs">
+          <span class="tab">新建行程</span>
+          <span class="tab active">我的方案 <span class="count">3</span></span>
+        </nav>
+        <span class="right">方案保存在当前浏览器</span>
+      </header>
+      <div class="plans-head">
+        <div>
+          <h2>我的方案</h2>
+          <span class="muted">按更新时间倒序，共 3 个方案</span>
+        </div>
+        <div class="search">搜索方案标题</div>
+      </div>
+      <div class="plan-list">
+        <div class="plan-item">
+          <div class="plan-head">
+            <span class="chevron">▾</span>
+            <span class="plan-title">上海 3 天 2 晚</span>
+            <span class="plan-meta">2026-12-01 至 12-03 · 3 天 2 晚 · ¥1805</span>
+            <div class="plan-actions">
+              <span class="btn primary tiny">打开方案</span>
+              <span class="btn ghost tiny">重命名</span>
+              <span class="btn ghost tiny">复制</span>
+              <span class="btn ghost tiny">删除</span>
+            </div>
+          </div>
+          <div class="plan-body">
+            <div class="summary-grid">
+              <div>城市<b>上海</b></div>
+              <div>酒店<b>大隐国际青年旅舍</b></div>
+              <div>每日景点<b>3 / 3 / 3</b></div>
+              <div>更新时间<b>11-30 10:52</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="plan-item">
+          <div class="plan-head">
+            <span class="chevron">▸</span>
+            <span class="plan-title">上海 3 天 2 晚 副本</span>
+            <span class="plan-meta">2026-12-01 至 12-03 · 3 天 2 晚 · ¥1805</span>
+            <div class="plan-actions">
+              <span class="btn primary tiny">打开方案</span>
+              <span class="btn ghost tiny">重命名</span>
+              <span class="btn ghost tiny">复制</span>
+              <span class="btn ghost tiny">删除</span>
+            </div>
+          </div>
+        </div>
+        <div class="plan-item">
+          <div class="plan-head">
+            <span class="chevron">▸</span>
+            <span class="plan-title">北京 2 天 1 晚</span>
+            <span class="plan-meta">2026-12-10 至 12-11 · 2 天 1 晚 · ¥960</span>
+            <div class="plan-actions">
+              <span class="btn primary tiny">打开方案</span>
+              <span class="btn ghost tiny">重命名</span>
+              <span class="btn ghost tiny">复制</span>
+              <span class="btn ghost tiny">删除</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="list-note">方案只保存在当前浏览器，不上传服务器。清理浏览器数据、换浏览器或使用无痕窗口会丢失方案；导出/导入放到后续版本。</div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">3. 方案详情 · 960×900</div>
+    <div class="frame-inner">
+      <header class="topbar">
+        <span class="brand">AI 旅行规划助手</span>
+        <nav class="tabs">
+          <span class="tab">新建行程</span>
+          <span class="tab active">我的方案 <span class="count">3</span></span>
+        </nav>
+        <span class="right">已保存到当前浏览器</span>
+      </header>
+      <div class="detail-head">
+        <div>
+          <h2>上海 3 天 2 晚</h2>
+          <span class="muted">2026-12-01 至 2026-12-03 · 行程编号 4D07A1F7</span>
+        </div>
+        <div style="text-align:right">
+          <div class="saved">已保存 · 10:52</div>
+          <div class="muted" style="margin-top:4px">总预算 ¥1805</div>
+        </div>
+      </div>
+      <div class="workspace">
+        <div class="map">
+          <div class="map-label">地图保留景点、Day N 和酒店 H；餐厅不落图</div>
+          <div class="marker candidate" style="left:18%;top:24%"></div>
+          <div class="marker candidate" style="left:74%;top:66%"></div>
+          <div class="marker d1" style="left:22%;top:32%"></div>
+          <div class="marker d1" style="left:36%;top:46%"></div>
+          <div class="marker d1" style="left:48%;top:36%"></div>
+          <div class="day-label" style="left:29%;top:26%">Day 1</div>
+          <div class="marker d2" style="left:56%;top:58%"></div>
+          <div class="marker d2" style="left:66%;top:66%"></div>
+          <div class="marker d2" style="left:76%;top:56%"></div>
+          <div class="day-label" style="left:64%;top:51%">Day 2</div>
+          <div class="marker hotel" style="left:62%;top:40%">H</div>
+          <div class="hotel-tag" style="left:66%;top:37%">酒店</div>
+          <div class="map-card">
+            <strong>大隐国际青年旅舍（上海陆家嘴滨江道店）</strong>
+            <div>参考评分 4.7 · ￥300/晚（250-350）</div>
+            <div>距外滩-观景平台约 3.5 km</div>
+            <div>类型：旅馆招待所</div>
+          </div>
+          <div class="small" style="position:absolute;left:10px;bottom:10px;background:#fff;padding:6px 8px;border:1px solid var(--line);width:250px">
+            点击 H 显示酒店卡片；拖动右侧景点行前的手柄调整当天顺序。
+          </div>
+        </div>
+        <div class="panel">
+          <div class="box">
+            <h3>总体建议</h3>
+            <div class="small">行程围绕外滩历史建筑、老城厢民俗与博物馆文化展开，节奏较宽松。上海博物馆与自然博物馆建议提前预约。</div>
+          </div>
+          <div class="box">
+            <h3>天气</h3>
+            <div class="weather-row"><span>12-01</span><span>晴 / 多云 · 23~15°C · 东南1-3</span></div>
+            <div class="weather-row"><span>12-02</span><span>阴 / 阴 · 21~16°C · 南1-3</span></div>
+            <div class="weather-row"><span>12-03</span><span>阴 / 阴 · 23~15°C · 东北1-3</span></div>
+          </div>
+          <div class="box">
+            <div class="hotel-head"><strong>大隐国际青年旅舍（上海陆家嘴滨江道店）</strong><span class="muted">参考评分 4.7</span></div>
+            <div class="hotel-meta">
+              <span>地址：陆家嘴街道浦东大道834弄-840号甲</span>
+              <span>距外滩-观景平台约 3.5 km</span>
+              <span>类型：旅馆招待所</span>
+            </div>
+            <div class="hotel-price">参考价格 ¥300/晚 · 2 晚 · 住宿预算 ¥600（250-350）</div>
+          </div>
+          <div class="box add-row">
+            <span>添加景点</span>
+            <span class="select">Day 1</span>
+            <span class="btn primary tiny">在地图上选择</span>
+          </div>
+          <div class="box">
+            <div class="day-block d1">
+              <div class="day-head"><span>Day 1 · 12-01</span><span>¥635</span></div>
+              <div class="sort-note">拖动左侧手柄调整当天顺序；跨天请删除后添加到目标天。</div>
+              <div class="attraction">
+                <span class="drag"></span>
+                <div class="attraction-main">
+                  <div class="attraction-name">外滩-观景平台</div>
+                  <div class="attraction-meta">风景名胜 · 参考评分 4.8 · 90 分钟</div>
+                </div>
+              </div>
+              <div class="attraction">
+                <span class="drag"></span>
+                <div class="attraction-main">
+                  <div class="attraction-name">万国建筑博览群</div>
+                  <div class="attraction-meta">风景名胜 · 参考评分 4.7 · 120 分钟</div>
+                </div>
+              </div>
+              <div class="attraction">
+                <span class="drag"></span>
+                <div class="attraction-main">
+                  <div class="attraction-name">南京路步行街</div>
+                  <div class="attraction-meta">购物服务 · 参考评分 4.5 · 120 分钟</div>
+                </div>
+              </div>
+              <div class="meal">
+                <div class="meal-title"><span>早餐 · 沪西老弄堂面馆</span><span>¥45</span></div>
+                <div class="meal-meta">广东路500号 · 葱油拌面配炸猪排</div>
+              </div>
+              <div class="meal">
+                <div class="meal-title"><span>午餐 · 李百蟹蟹黄面</span><span>¥100</span></div>
+                <div class="meal-meta">中山东二路22号 · 蟹黄面与江景</div>
+              </div>
+              <div class="meal">
+                <div class="meal-title"><span>晚餐 · The Captain 船长餐厅酒吧</span><span>¥160</span></div>
+                <div class="meal-meta">福州路37号 · 晚餐小酌与夜景</div>
+              </div>
+            </div>
+            <div class="day-block d2">
+              <div class="day-head"><span>Day 2 · 12-02</span><span>¥680</span></div>
+              <div class="attraction">
+                <span class="drag"></span>
+                <div class="attraction-main">
+                  <div class="attraction-name">上海豫园</div>
+                  <div class="attraction-meta">风景名胜 · 参考评分 4.7 · 150 分钟</div>
+                </div>
+                <span class="btn disabled tiny">移除</span>
+              </div>
+              <div class="warn-note">每天至少保留 1 个景点，最后一个景点不能移除。</div>
+              <div class="meal">
+                <div class="meal-title"><span>早餐 · 外滩家宴</span><span>¥90</span></div>
+                <div class="meal-meta">外滩22号 · 本帮菜</div>
+              </div>
+              <div class="meal">
+                <div class="meal-title"><span>午餐 · 贯贯吉清真餐厅</span><span>¥105</span></div>
+                <div class="meal-meta">浙江中路70-2号 · 手抓饭与羊肉串</div>
+              </div>
+              <div class="meal">
+                <div class="meal-title"><span>晚餐 · OTF加州餐厅</span><span>¥100</span></div>
+                <div class="meal-meta">淮海中路333号 · 披萨与意面</div>
+              </div>
+            </div>
+          </div>
+          <div class="box">
+            <h3>预算汇总</h3>
+            <div class="budget-row"><span>门票</span><span>¥80</span></div>
+            <div class="budget-row"><span>餐饮</span><span>¥1020</span></div>
+            <div class="budget-row"><span>市内交通</span><span>¥105</span></div>
+            <div class="budget-row"><span>住宿</span><span>¥600</span></div>
+            <div class="budget-row budget-total"><span>总预算</span><span>¥1805</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <div class="frame-title">4. 状态细节 · 960×420</div>
+    <div class="frame-inner" style="padding-top:20px">
+      <div class="states">
+        <div class="state-box">
+          <h3>删除确认</h3>
+          <div class="modal">
+            <h4>删除方案？</h4>
+            <p>将删除“上海 3 天 2 晚”及其本地数据，删除后无法恢复。</p>
+            <div class="modal-actions">
+              <span class="btn ghost tiny">取消</span>
+              <span class="btn tiny" style="background:var(--error);border-color:var(--error)">删除</span>
+            </div>
+          </div>
+        </div>
+        <div class="state-box">
+          <h3>空方案</h3>
+          <div class="empty">
+            <p>还没有方案。生成一个行程后会自动保存在这里。</p>
+            <span class="btn primary tiny">去新建行程</span>
+          </div>
+        </div>
+        <div class="state-box">
+          <h3>保存失败</h3>
+          <div class="alert">
+            <div class="alert-title">方案保存失败</div>
+            <div>浏览器未能写入本地存储。当前结果仍可查看，但刷新后会丢失。</div>
+            <div class="alert-actions">
+              <span class="btn ghost tiny">重试保存</span>
+              <span class="btn ghost tiny">返回我的方案</span>
+            </div>
+          </div>
+          <hr class="divider">
+          <div class="small">版本不兼容：如果方案数据版本高于当前应用，列表显示“方案版本不兼容”，不尝试读取或迁移。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro">
+    <div><b>评审问题</b></div>
+    <div>1. 顶部“新建行程 / 我的方案”两个标签是否清楚？</div>
+    <div>2. 方案列表折叠后保留标题、日期、预算，展开显示摘要和“打开方案”，信息量是否合适？</div>
+    <div>3. 列表操作放在折叠头部和展开区域，是否重复或拥挤？</div>
+    <div>4. 方案详情的拖动排序和“每天至少 1 个景点”提示是否足够明确？</div>
+    <div>5. 自动保存、跳转持久方案页、清缓存提示是否理解一致？</div>
+  </div>
+</div>
+</body>
+</html>

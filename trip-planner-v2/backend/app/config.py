@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     llm_model_id: str = ""
     llm_api_key: str = ""
     llm_base_url: str = ""
-    llm_timeout: int = 180
+    llm_timeout: int = 600
     amap_api_key: str = ""
     cors_origins: str = "http://localhost:5173"
     job_ttl_minutes: int = 30

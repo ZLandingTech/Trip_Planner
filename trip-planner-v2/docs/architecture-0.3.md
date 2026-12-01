@@ -28,6 +28,7 @@ dining_level: Literal["经济", "舒适", "高档"] = "经济"
 
 ```python
 class Hotel(BaseModel):
+    poi_id: str = ""                 # 候选阶段必填，用于 LLM 选择
     name: str
     address: str
     lng: float | None = None
@@ -130,11 +131,12 @@ class LlmPlan(BaseModel):
 
 ```text
 queued
-  → searching（30）：景点 + 酒店 + 餐厅 + 天气（并发）
+  → searching（30）：景点 → 酒店 → 餐厅 → 天气（顺序请求）
   → planning（70）：LLM 选择酒店/餐厅 + 合并候选 + 计算预算
   → done / failed
 ```
 
+- 高德个人 Key 的 QPS 较低，四类请求并发实测触发 `CUQPS_HAS_EXCEEDED_THE_LIMIT`（2026-11-30 验收），因此改为顺序请求；总耗时约 1.2 秒，相对 LLM 可忽略
 - 景点、酒店、餐厅是必需数据：任一为空或请求失败 → `SEARCH_FAILED`
 - 天气仍是非阻塞：失败只写提示，不让任务失败
 - Job 保存三类候选，retry 不再搜索
@@ -209,8 +211,9 @@ Prompt 增加：
 
 ## 7. 性能与风险
 
-- 0.3 增加两次高德搜索和更长的 prompt/输出；真实耗时预计高于 0.2 的 176.8 秒
-- 0.3 验收时记录真实耗时，再决定优化：缩短 prompt/输出、减少候选、换更快模型或拆分
+- 0.3 增加两次高德搜索和更长的 prompt/输出；真实上海 3 天 2 晚两次运行分别 331.4 秒和 240.6 秒，均高于 0.2 的 176.8 秒，且波动明显
+- LLM 单次超时提高到 600 秒，前端整体等待同步为 10 分钟；关闭 SDK 自动重试，避免超时后再等一遍
+- 性能优化选项：缩短 prompt/输出、减少候选、换更快模型或拆分；在 0.3 验收时决定
 - 酒店价格字段常缺失，`estimated_cost` 是 LLM 参考价，UI 标注“参考”
 - 餐厅距离不保证靠近景点；0.3 先用 LLM 选择，距离优化放后续
 - 酒店标记只有一个，不构成拥挤

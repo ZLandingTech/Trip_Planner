@@ -2,6 +2,8 @@ export type Reservation = 'recommended' | 'not_required' | 'unknown';
 export type JobStatus = 'queued' | 'searching' | 'planning' | 'done' | 'failed';
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 export type Transportation = '公共交通' | '自驾' | '步行' | '混合';
+export type HotelLevel = '经济型' | '舒适型' | '豪华' | '民宿';
+export type DiningLevel = '经济' | '舒适' | '高档';
 
 export interface CreateTripPayload {
   city: string;
@@ -10,6 +12,8 @@ export interface CreateTripPayload {
   transportation: Transportation;
   preferences: string[];
   free_text_input: string;
+  hotel_level: HotelLevel;
+  dining_level: DiningLevel;
 }
 
 export interface Attraction {
@@ -27,16 +31,34 @@ export interface Attraction {
   rating: number | null;
 }
 
+export interface Hotel {
+  poi_id: string;
+  name: string;
+  address: string;
+  lng: number | null;
+  lat: number | null;
+  price_range: string;
+  rating: number | null;
+  distance: string;
+  hotel_type: string;
+  estimated_cost: number;
+}
+
 export interface Meal {
   type: MealType;
   name: string;
   cost: number;
+  address?: string | null;
+  description?: string | null;
+  lng?: number | null;
+  lat?: number | null;
 }
 
 export interface Budget {
   tickets: number;
   meals: number;
   transport: number;
+  hotels: number;
   total: number;
 }
 
@@ -68,6 +90,7 @@ export interface TripPlan {
   nights: number;
   day_plans: DayPlan[];
   total_budget: Budget;
+  hotel: Hotel | null;
   weather_info: WeatherInfo[];
   overall_suggestions: string;
 }
@@ -90,3 +113,17 @@ export interface CreateTripResponse {
   job_id: string;
   status: JobStatus;
 }
+
+export interface PlanRecord {
+  id: string;
+  schema_version: 1;
+  title: string;
+  created_at: number;
+  updated_at: number;
+  candidates: Attraction[];
+  plan: TripPlan;
+}
+
+export type PlanEntry =
+  | { status: 'ok'; record: PlanRecord }
+  | { status: 'incompatible'; id: string; title: string; reason: string };
