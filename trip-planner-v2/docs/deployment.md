@@ -4,6 +4,8 @@
 - 适用版本：0.5.3
 - 目标：用 Docker Compose 启动前端和后端，所有方案数据仍保存在用户浏览器
 
+本机面试演示请使用 [demo-runbook.md](demo-runbook.md) 和 `scripts/start-demo.sh`，不要让面试依赖公网部署。
+
 ## 1. 拓扑
 
 ```text
